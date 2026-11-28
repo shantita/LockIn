@@ -17,10 +17,11 @@ lockin/
 │   ├── read.php         # CRUD Read: riwayat sewa milik user login + flag overdue
 │   ├── create.php       # CRUD Create: sewa loker + cegah double booking (FOR UPDATE)
 │   ├── update.php       # CRUD Update: perpanjang durasi sewa aktif
-│   └── delete.php       # CRUD Delete: kembalikan kunci & hapus data sewa
+│   └── delete.php       # CRUD Delete: tandai sewa selesai (riwayat) / hapus permanen
 ├── database/
 │   ├── schema.sql       # DDL 4 tabel berelasi (users, locations, lockers, rentals)
-│   └── seed.sql         # Data awal zona, loker, user dummy, dan contoh transaksi
+│   ├── seed.sql         # Data awal zona, loker, user dummy, dan contoh transaksi
+│   └── migration_history.sql  # Migrasi kolom tanggal_dikembalikan (riwayat sewa)
 ├── public/
 │   ├── index.html       # Antarmuka HTML5 semantik
 │   ├── style.css        # Styling CSS3 Grid/Flexbox responsif (desktop & mobile)
@@ -34,9 +35,9 @@ lockin/
 3. **Kalkulasi Biaya Instan (JavaScript DOM)**: Menghitung estimasi tanggal selesai dan total biaya secara real-time saat memilih loker, paket (`harian` / `mingguan`), jumlah durasi, dan tanggal mulai.
 4. **CRUD Penuh Data Sewa (`rentals`)**:
    - **Create**: Menyewa loker kosong dengan transaksi database (`SELECT ... FOR UPDATE`) untuk mencegah pemesanan ganda (*double booking*).
-   - **Read**: Melihat daftar sewa pada bagian **Loker Saya** lengkap dengan penanda status **OVERDUE** jika melewati `tanggal_selesai`.
+   - **Read**: Melihat daftar sewa pada bagian **Loker Saya** lengkap dengan penanda status **OVERDUE** jika melewati `tanggal_selesai`. Sewa yang sudah dikembalikan tetap tampil dengan badge **Selesai** + tanggal pengembalian.
    - **Update**: Memperpanjang durasi sewa aktif dan menghitung ulang tanggal selesai serta total biaya di server.
-   - **Delete**: Mengembalikan kunci loker (mengubah status loker kembali menjadi `kosong`) dan menghapus transaksi sewa.
+   - **Delete**: Dua mode — `return` menandai sewa `selesai` + menyimpan `tanggal_dikembalikan` (data tetap tersimpan sebagai riwayat, loker jadi `kosong`), dan `delete` untuk menghapus permanen baris riwayat.
 5. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, serta sanitasi output DOM (`escapeHtml`) untuk mencegah XSS.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)

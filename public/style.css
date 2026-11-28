@@ -572,6 +572,11 @@ select {
   color: var(--primary);
 }
 
+.badge-done {
+  background: #dcfce7;
+  color: #15803d;
+}
+
 .locker-details {
   display: grid;
   gap: 0.35rem;
@@ -742,6 +747,20 @@ select {
 
 .rentals-table tr.row-overdue {
   background: #fff5f5;
+}
+
+.rentals-table tr.row-done {
+  background: #fafafa;
+}
+
+.rentals-table tr.row-done td {
+  color: var(--text-muted);
+}
+
+.returned-at {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .status-stack {

@@ -17,6 +17,7 @@ $sql = "
         r.tanggal_selesai,
         r.total_biaya,
         r.status,
+        r.tanggal_dikembalikan,
         r.created_at,
         l.nomor_loker,
         l.ukuran,

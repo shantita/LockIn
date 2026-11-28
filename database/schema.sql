@@ -57,6 +57,7 @@ CREATE TABLE rentals (
   tanggal_selesai DATE NOT NULL,
   total_biaya INT NOT NULL,
   status ENUM('aktif','selesai') NOT NULL DEFAULT 'aktif',
+  tanggal_dikembalikan DATETIME NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_rentals_user
     FOREIGN KEY (user_id) REFERENCES users(id)

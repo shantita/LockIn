@@ -65,6 +65,22 @@
     });
   }
 
+  // Format DATETIME MySQL ("YYYY-MM-DD HH:MM:SS") -> "29 Nov 2026, 14:05"
+  function formatDateTimeID(value) {
+    if (!value) return "-";
+    const str = String(value).trim().replace("T", " ");
+    const [datePart, timePart = ""] = str.split(" ");
+    const d = String(datePart).split("-").map(Number);
+    if (d.length !== 3 || d.some(Number.isNaN)) return escapeHtml(str);
+    const dateLabel = new Date(d[0], d[1] - 1, d[2]).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    const hm = timePart.slice(0, 5);
+    return hm ? `${dateLabel}, ${hm}` : dateLabel;
+  }
+
   function isLockerAvailable(status) {
     const s = String(status || "").trim().toLowerCase();
     return s === "kosong" || s === "available" || s === "tersedia";
@@ -469,9 +485,15 @@
       .map((r) => {
         const overdue = Boolean(r.is_overdue) && Number(r.is_overdue) !== 0;
         const unit = String(r.paket).toLowerCase() === "mingguan" ? "minggu" : "hari";
+        const isAktif = String(r.status || "").toLowerCase() === "aktif";
+        const statusLabel = isAktif ? "Aktif" : "Selesai";
+        const statusClass = isAktif ? "badge-active" : "badge-done";
+        const returnedInfo = r.tanggal_dikembalikan
+          ? `<small class="text-muted returned-at">Dikembalikan: ${formatDateTimeID(r.tanggal_dikembalikan)}</small>`
+          : "";
 
         return `
-          <tr class="${overdue ? "row-overdue" : ""}">
+          <tr class="${overdue ? "row-overdue" : ""} ${isAktif ? "" : "row-done"}">
             <td data-label="Loker">
               <strong>${escapeHtml(r.nomor_loker)}</strong><br>
               <small class="text-muted">Ukuran: ${escapeHtml(r.ukuran)}</small>
@@ -484,18 +506,25 @@
             <td data-label="Total Biaya"><strong>${formatRupiah(r.total_biaya)}</strong></td>
             <td data-label="Status">
               <div class="status-stack">
-                <span class="badge badge-active">${escapeHtml(r.status || "aktif")}</span>
+                <span class="badge ${statusClass}">${statusLabel}</span>
                 ${overdue ? `<span class="badge badge-overdue">OVERDUE</span>` : ""}
+                ${returnedInfo}
               </div>
             </td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <button type="button" class="btn btn-outline btn-sm btn-extend-rental" data-rental-id="${escapeHtml(r.id)}">
-                  Perpanjang
-                </button>
-                <button type="button" class="btn btn-danger btn-sm btn-delete-rental" data-rental-id="${escapeHtml(r.id)}">
-                  Kembalikan / Hapus
-                </button>
+                ${
+                  isAktif
+                    ? `<button type="button" class="btn btn-outline btn-sm btn-extend-rental" data-rental-id="${escapeHtml(r.id)}">
+                         Perpanjang
+                       </button>
+                       <button type="button" class="btn btn-primary btn-sm btn-return-rental" data-rental-id="${escapeHtml(r.id)}">
+                         Kembalikan Loker
+                       </button>`
+                    : `<button type="button" class="btn btn-danger btn-sm btn-delete-rental" data-rental-id="${escapeHtml(r.id)}">
+                         Hapus Riwayat
+                       </button>`
+                }
               </div>
             </td>
           </tr>
@@ -733,20 +762,39 @@
     }
   }
 
-  async function handleDeleteRental(rentalId) {
+  async function handleReturnRental(rentalId) {
     const rental = state.rentals.find((r) => String(r.id) === String(rentalId));
     const label = rental ? `${rental.nomor_loker} (${rental.nama_zona})` : "loker ini";
-    if (!window.confirm(`Kembalikan / hapus penyewaan ${label}?`)) {
+    if (!window.confirm(`Kembalikan kunci ${label}? Sewa akan ditandai selesai dan tersimpan di riwayat.`)) {
       return;
     }
 
     try {
       await apiFetch("delete.php", {
         method: "POST",
-        body: JSON.stringify({ id: Number(rentalId) }),
+        body: JSON.stringify({ id: Number(rentalId), mode: "return" }),
       });
       await refreshAllData();
-      showToast("Loker berhasil dikembalikan.", "success");
+      showToast("Loker berhasil dikembalikan. Sewa tercatat selesai di riwayat.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function handleDeleteRental(rentalId) {
+    const rental = state.rentals.find((r) => String(r.id) === String(rentalId));
+    const label = rental ? `${rental.nomor_loker} (${rental.nama_zona})` : "loker ini";
+    if (!window.confirm(`Hapus permanen riwayat sewa ${label}? Tindakan ini tidak bisa dibatalkan.`)) {
+      return;
+    }
+
+    try {
+      await apiFetch("delete.php", {
+        method: "POST",
+        body: JSON.stringify({ id: Number(rentalId), mode: "delete" }),
+      });
+      await refreshAllData();
+      showToast("Riwayat sewa berhasil dihapus permanen.", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -864,6 +912,11 @@
       const extendBtn = e.target.closest(".btn-extend-rental");
       if (extendBtn) {
         openExtendModal(extendBtn.getAttribute("data-rental-id"));
+        return;
+      }
+      const returnBtn = e.target.closest(".btn-return-rental");
+      if (returnBtn) {
+        handleReturnRental(returnBtn.getAttribute("data-rental-id"));
         return;
       }
       const deleteBtn = e.target.closest(".btn-delete-rental");
