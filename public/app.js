@@ -521,9 +521,7 @@
                        <button type="button" class="btn btn-primary btn-sm btn-return-rental" data-rental-id="${escapeHtml(r.id)}">
                          Kembalikan Loker
                        </button>`
-                    : `<button type="button" class="btn btn-danger btn-sm btn-delete-rental" data-rental-id="${escapeHtml(r.id)}">
-                         Hapus Riwayat
-                       </button>`
+                    : `<span class="text-muted history-note">Arsip</span>`
                 }
               </div>
             </td>

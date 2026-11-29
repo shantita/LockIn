@@ -763,6 +763,11 @@ select {
   line-height: 1.35;
 }
 
+.history-note {
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
 .status-stack {
   display: flex;
   flex-wrap: wrap;
