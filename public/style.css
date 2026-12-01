@@ -1196,3 +1196,45 @@ select {
   font-size: 0.85rem;
   margin-bottom: 1.25rem;
 }
+
+/* ---------- Panel Admin: kelola loker ---------- */
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.admin-filter {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.85rem;
+  font-family: inherit;
+}
+
+.admin-filter:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+#lockers-tbody .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-filter {
+    width: 100%;
+  }
+}

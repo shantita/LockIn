@@ -7,6 +7,7 @@ require_method(['GET']);
 
 $locationIdParam = query_param('location_id');
 $statusParam = query_param('status');
+$includeAll = query_param('include_all') === '1';
 
 $conditions = [];
 $params = [];
@@ -26,6 +27,9 @@ if ($statusParam !== null) {
     }
     $conditions[] = 'l.status = ?';
     $params[] = $statusParam;
+} elseif (!$includeAll) {
+    // Tampilan user: loker yang sudah dipesan/terisi TIDAK ditampilkan.
+    $conditions[] = "l.status = 'kosong'";
 }
 
 $sql = "

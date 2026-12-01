@@ -109,6 +109,41 @@
         </div>
 
         <div class="card">
+          <h3>Kelola Loker</h3>
+          <p class="text-muted">Tambah, ubah, hapus loker, atau kosongkan loker yang sedang disewa.</p>
+
+          <div class="row-actions admin-toolbar">
+            <button type="button" id="btn-add-locker" class="btn btn-primary btn-sm">+ Tambah Loker</button>
+            <select id="filter-locker-zone" class="admin-filter">
+              <option value="">Semua Zona</option>
+            </select>
+          </div>
+
+          <div class="table-wrap hidden" id="lockers-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Daftar seluruh loker beserta status dan penyewa</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Ukuran</th>
+                  <th scope="col">Tarif Harian</th>
+                  <th scope="col">Tarif Mingguan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Penyewa</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="lockers-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="lockers-empty">
+            <p>Belum ada loker terdaftar.</p>
+          </div>
+        </div>
+
+        <div class="card">
           <h3>Seluruh Riwayat Peminjaman</h3>
           <p class="text-muted">200 transaksi terbaru dari semua pengguna.</p>
 
@@ -167,6 +202,65 @@
           <div class="row-actions">
             <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
             <button type="button" class="btn btn-outline" id="btn-cancel-reject">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL LOKER (Tambah / Edit) ============ -->
+  <div id="modal-locker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-locker-title">
+    <div class="modal-backdrop" id="locker-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-locker-title">Tambah Loker</h3>
+        <button type="button" class="modal-close" id="btn-close-locker" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="locker-form" novalidate>
+          <input type="hidden" id="locker-id" value="">
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="locker-zona">Zona <span class="req">*</span></label>
+              <select id="locker-zona" name="location_id" required></select>
+              <small class="field-error" id="err-locker-zona"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-nomor">Nomor Loker <span class="req">*</span></label>
+              <input type="text" id="locker-nomor" name="nomor_loker" maxlength="10"
+                     placeholder="Contoh: A-05" required>
+              <small class="field-error" id="err-locker-nomor"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-ukuran">Ukuran <span class="req">*</span></label>
+              <select id="locker-ukuran" name="ukuran" required>
+                <option value="Kecil">Kecil</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Besar">Besar</option>
+              </select>
+              <small class="field-error" id="err-locker-ukuran"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-harian">Tarif Harian (Rp) <span class="req">*</span></label>
+              <input type="number" id="locker-harian" name="tarif_harian" min="0" step="500" required>
+              <small class="field-error" id="err-locker-harian"></small>
+            </div>
+
+            <div class="form-field form-field-full">
+              <label for="locker-mingguan">Tarif Mingguan (Rp) <span class="req">*</span></label>
+              <input type="number" id="locker-mingguan" name="tarif_mingguan" min="0" step="500" required>
+              <small class="field-error" id="err-locker-mingguan"></small>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-save-locker">Simpan</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-locker">Batal</button>
           </div>
         </form>
       </div>

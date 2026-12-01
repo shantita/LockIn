@@ -8,7 +8,10 @@
     pending: [],
     all: [],
     stats: null,
+    lockers: [],
+    zones: [],
     rejectTargetId: null,
+    lockerEditId: null,
   };
 
   // ---------- Helpers ----------
@@ -261,22 +264,241 @@
       .join("");
   }
 
+  // ---------- Kelola Loker ----------
+
+  function populateZoneFilter() {
+    const sel = document.getElementById("filter-locker-zone");
+    const current = sel.value;
+    sel.innerHTML =
+      `<option value="">Semua Zona</option>` +
+      state.zones
+        .map((z) => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.nama_zona)}</option>`)
+        .join("");
+    sel.value = current;
+  }
+
+  function renderLockers() {
+    const tbody = document.getElementById("lockers-tbody");
+    const wrap = document.getElementById("lockers-table-wrap");
+    const empty = document.getElementById("lockers-empty");
+    const zoneFilter = document.getElementById("filter-locker-zone").value;
+
+    const rows = zoneFilter
+      ? state.lockers.filter((l) => String(l.location_id) === String(zoneFilter))
+      : state.lockers;
+
+    if (!rows.length) {
+      tbody.innerHTML = "";
+      wrap.classList.add("hidden");
+      empty.classList.remove("hidden");
+      return;
+    }
+
+    wrap.classList.remove("hidden");
+    empty.classList.add("hidden");
+
+    const statusMap = {
+      kosong: ["Kosong", "badge-available"],
+      dipesan: ["Dipesan", "badge-pending"],
+      terisi: ["Terisi", "badge-occupied"],
+    };
+
+    tbody.innerHTML = rows
+      .map((l) => {
+        const st = String(l.status || "").toLowerCase();
+        const [label, cls] = statusMap[st] || [st, "badge-occupied"];
+        const penyewa = l.nama_penyewa
+          ? `<strong>${escapeHtml(l.nama_penyewa)}</strong><br><small class="text-muted">${escapeHtml(l.nim_penyewa || "")}</small>`
+          : '<span class="text-muted">&mdash;</span>';
+
+        const releaseBtn =
+          st === "kosong"
+            ? ""
+            : `<button type="button" class="btn btn-outline btn-sm btn-release-locker" data-locker-id="${escapeHtml(l.id)}">Kosongkan</button>`;
+
+        return `
+          <tr>
+            <td data-label="Loker"><strong>${escapeHtml(l.nomor_loker)}</strong></td>
+            <td data-label="Zona">${escapeHtml(l.nama_zona)}</td>
+            <td data-label="Ukuran">${escapeHtml(l.ukuran)}</td>
+            <td data-label="Tarif Harian">${formatRupiah(l.tarif_harian)}</td>
+            <td data-label="Tarif Mingguan">${formatRupiah(l.tarif_mingguan)}</td>
+            <td data-label="Status"><span class="badge ${cls}">${label}</span></td>
+            <td data-label="Penyewa">${penyewa}</td>
+            <td data-label="Aksi">
+              <div class="row-actions">
+                ${releaseBtn}
+                <button type="button" class="btn btn-outline btn-sm btn-edit-locker" data-locker-id="${escapeHtml(l.id)}">Ubah</button>
+                <button type="button" class="btn btn-danger btn-sm btn-delete-locker" data-locker-id="${escapeHtml(l.id)}">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  function fillZoneSelect() {
+    const sel = document.getElementById("locker-zona");
+    sel.innerHTML = state.zones
+      .map((z) => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.nama_zona)}</option>`)
+      .join("");
+  }
+
+  function openLockerModal(lockerId = null) {
+    fillZoneSelect();
+    ["locker-zona", "locker-nomor", "locker-ukuran", "locker-harian", "locker-mingguan"].forEach(
+      clearFieldError
+    );
+
+    const title = document.getElementById("modal-locker-title");
+
+    if (lockerId) {
+      const l = state.lockers.find((x) => String(x.id) === String(lockerId));
+      if (!l) return;
+      state.lockerEditId = l.id;
+      title.textContent = `Ubah Loker ${l.nomor_loker}`;
+      document.getElementById("locker-id").value = l.id;
+      document.getElementById("locker-zona").value = String(l.location_id);
+      document.getElementById("locker-nomor").value = l.nomor_loker;
+      document.getElementById("locker-ukuran").value = l.ukuran;
+      document.getElementById("locker-harian").value = l.tarif_harian;
+      document.getElementById("locker-mingguan").value = l.tarif_mingguan;
+    } else {
+      state.lockerEditId = null;
+      title.textContent = "Tambah Loker";
+      document.getElementById("locker-form").reset();
+      document.getElementById("locker-id").value = "";
+      document.getElementById("locker-ukuran").value = "Medium";
+    }
+
+    document.getElementById("modal-locker").classList.remove("hidden");
+  }
+
+  function closeLockerModal() {
+    document.getElementById("modal-locker").classList.add("hidden");
+    state.lockerEditId = null;
+  }
+
+  async function submitLockerForm(e) {
+    e.preventDefault();
+
+    const payload = {
+      location_id: Number(document.getElementById("locker-zona").value),
+      nomor_loker: document.getElementById("locker-nomor").value.trim(),
+      ukuran: document.getElementById("locker-ukuran").value,
+      tarif_harian: Number(document.getElementById("locker-harian").value),
+      tarif_mingguan: Number(document.getElementById("locker-mingguan").value),
+    };
+
+    const fields = [
+      "locker-zona",
+      "locker-nomor",
+      "locker-ukuran",
+      "locker-harian",
+      "locker-mingguan",
+    ];
+    fields.forEach(clearFieldError);
+
+    let valid = true;
+    if (!payload.location_id) {
+      setFieldError("locker-zona", "Pilih zona loker.");
+      valid = false;
+    }
+    if (!payload.nomor_loker) {
+      setFieldError("locker-nomor", "Nomor loker wajib diisi.");
+      valid = false;
+    }
+    if (!Number.isFinite(payload.tarif_harian) || payload.tarif_harian < 0) {
+      setFieldError("locker-harian", "Tarif harian harus angka >= 0.");
+      valid = false;
+    }
+    if (!Number.isFinite(payload.tarif_mingguan) || payload.tarif_mingguan < 0) {
+      setFieldError("locker-mingguan", "Tarif mingguan harus angka >= 0.");
+      valid = false;
+    }
+    if (!valid) return;
+
+    const isEdit = Boolean(state.lockerEditId);
+    if (isEdit) payload.id = state.lockerEditId;
+
+    try {
+      await apiFetch(`admin_lockers.php?action=${isEdit ? "update" : "create"}`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      closeLockerModal();
+      await refreshAdminData();
+      showToast(isEdit ? "Loker diperbarui." : "Loker baru ditambahkan.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function releaseLocker(lockerId) {
+    const l = state.lockers.find((x) => String(x.id) === String(lockerId));
+    const label = l ? `${l.nomor_loker} (${l.nama_zona})` : `loker #${lockerId}`;
+    if (
+      !window.confirm(
+        `Kosongkan ${label}? Sewa aktif akan ditandai selesai dan loker muncul lagi di tampilan user.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const payload = await apiFetch("admin_lockers.php?action=release", {
+        method: "POST",
+        body: JSON.stringify({ id: Number(lockerId) }),
+      });
+      await refreshAdminData();
+      showToast(payload.message || "Loker dikosongkan.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function deleteLocker(lockerId) {
+    const l = state.lockers.find((x) => String(x.id) === String(lockerId));
+    const label = l ? `${l.nomor_loker} (${l.nama_zona})` : `loker #${lockerId}`;
+    if (!window.confirm(`Hapus ${label} secara permanen? Riwayat sewa loker ini ikut terhapus.`)) {
+      return;
+    }
+
+    try {
+      await apiFetch("admin_lockers.php?action=delete", {
+        method: "POST",
+        body: JSON.stringify({ id: Number(lockerId) }),
+      });
+      await refreshAdminData();
+      showToast("Loker dihapus.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
   // ---------- Data ----------
 
   async function refreshAdminData() {
-    const [pending, all, stats] = await Promise.all([
+    const [pending, all, stats, lockers, zones] = await Promise.all([
       apiFetch("admin.php?action=pending"),
       apiFetch("admin.php?action=all"),
       apiFetch("admin.php?action=stats"),
+      apiFetch("admin_lockers.php?action=list"),
+      apiFetch("admin_lockers.php?action=locations"),
     ]);
 
     state.pending = pending.data || [];
     state.all = all.data || [];
     state.stats = stats.data || null;
+    state.lockers = lockers.data || [];
+    state.zones = zones.data || [];
 
     renderStats();
     renderPending();
     renderAll();
+    populateZoneFilter();
+    renderLockers();
   }
 
   async function loadMe() {
@@ -459,9 +681,39 @@
     document.getElementById("btn-close-reject").addEventListener("click", closeRejectModal);
     document.getElementById("btn-cancel-reject").addEventListener("click", closeRejectModal);
     document.getElementById("reject-backdrop").addEventListener("click", closeRejectModal);
+
+    // Kelola loker
+    document.getElementById("btn-add-locker").addEventListener("click", () => openLockerModal());
+    document.getElementById("locker-form").addEventListener("submit", submitLockerForm);
+    document.getElementById("btn-close-locker").addEventListener("click", closeLockerModal);
+    document.getElementById("btn-cancel-locker").addEventListener("click", closeLockerModal);
+    document.getElementById("locker-backdrop").addEventListener("click", closeLockerModal);
+    document.getElementById("filter-locker-zone").addEventListener("change", renderLockers);
+
+    document.getElementById("lockers-tbody").addEventListener("click", (e) => {
+      const editBtn = e.target.closest(".btn-edit-locker");
+      if (editBtn) {
+        openLockerModal(editBtn.getAttribute("data-locker-id"));
+        return;
+      }
+      const delBtn = e.target.closest(".btn-delete-locker");
+      if (delBtn) {
+        deleteLocker(delBtn.getAttribute("data-locker-id"));
+        return;
+      }
+      const relBtn = e.target.closest(".btn-release-locker");
+      if (relBtn) {
+        releaseLocker(relBtn.getAttribute("data-locker-id"));
+      }
+    });
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !document.getElementById("modal-reject").classList.contains("hidden")) {
+      if (e.key !== "Escape") return;
+      if (!document.getElementById("modal-reject").classList.contains("hidden")) {
         closeRejectModal();
+      }
+      if (!document.getElementById("modal-locker").classList.contains("hidden")) {
+        closeLockerModal();
       }
     });
   }

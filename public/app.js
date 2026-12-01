@@ -375,25 +375,23 @@
 
   function renderLockers() {
     const grid = document.getElementById("lockers-grid");
-    if (!state.lockers.length) {
-      grid.innerHTML = `<p class="empty-state">Tidak ada loker yang sesuai dengan filter saat ini.</p>`;
+    const onlyAvailable = state.lockers.filter((l) => isLockerAvailable(l.status));
+
+    if (!onlyAvailable.length) {
+      grid.innerHTML = `<p class="empty-state">Tidak ada loker kosong yang sesuai dengan filter saat ini. Loker yang sedang dipesan atau terisi disembunyikan.</p>`;
       return;
     }
 
-    grid.innerHTML = state.lockers
+    grid.innerHTML = onlyAvailable
       .map((locker) => {
-        const available = isLockerAvailable(locker.status);
-        const badgeClass = available ? "badge-available" : "badge-occupied";
-        const badgeLabel = available ? "Kosong" : "Terisi";
-
         return `
-          <article class="locker-card ${available ? "" : "is-occupied"}">
+          <article class="locker-card">
             <div class="locker-top">
               <div>
                 <div class="locker-number">${escapeHtml(locker.nomor_loker)}</div>
                 <div class="locker-zone">${escapeHtml(locker.nama_zona)}</div>
               </div>
-              <span class="badge ${badgeClass}">${badgeLabel}</span>
+              <span class="badge badge-available">Kosong</span>
             </div>
 
             <div class="locker-details">
@@ -403,11 +401,7 @@
             </div>
 
             <div>
-              ${
-                available
-                  ? `<button type="button" class="btn btn-primary btn-block btn-rent-locker" data-locker-id="${escapeHtml(locker.id)}">Sewa</button>`
-                  : `<button type="button" class="btn btn-outline btn-block" disabled>Sedang Terisi</button>`
-              }
+              <button type="button" class="btn btn-primary btn-block btn-rent-locker" data-locker-id="${escapeHtml(locker.id)}">Ajukan Sewa</button>
             </div>
           </article>
         `;

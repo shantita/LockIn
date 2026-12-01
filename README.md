@@ -13,12 +13,13 @@ lockin/
 │   ├── config.php       # Koneksi PDO MySQL, session, helper JSON & auth
 │   ├── auth.php         # Registrasi, login, logout, cek sesi (?action=me)
 │   ├── locations.php    # Daftar zona lokasi & jumlah loker tersedia/terisi
-│   ├── lockers.php      # Daftar loker beserta filter zona & status
+│   ├── lockers.php      # Daftar loker (user hanya melihat yang berstatus kosong)
 │   ├── read.php         # CRUD Read: riwayat sewa milik user login + flag overdue
 │   ├── create.php       # CRUD Create: ajukan sewa loker (status menunggu approval)
 │   ├── update.php       # CRUD Update: perpanjang durasi sewa aktif
 │   ├── delete.php       # CRUD Delete: tandai sewa selesai (riwayat) / hapus permanen
-│   └── admin.php        # Endpoint admin: pending, all, stats, approve, reject
+│   ├── admin.php        # Endpoint admin: pending, all, stats, approve, reject
+│   └── admin_lockers.php # CRUD loker admin: list, create, update, delete, release
 ├── database/
 │   ├── schema.sql       # DDL 4 tabel berelasi (users, locations, lockers, rentals)
 │   ├── seed.sql         # Data awal zona, loker, user dummy, dan contoh transaksi
@@ -33,7 +34,8 @@ lockin/
 ├── tools/
 │   ├── generate_logo.py      # Generator logo (palet dari style.css)
 │   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
-│   └── test_admin_flow.py    # Tes end-to-end alur approval admin
+│   ├── test_admin_flow.py    # Tes end-to-end alur approval admin
+│   └── test_locker_admin.py  # Tes end-to-end CRUD loker + ketersediaan real-time
 └── README.md
 ```
 
@@ -52,7 +54,14 @@ lockin/
    - **Tolak**: `rentals.status` jadi `ditolak` + `alasan_penolakan`, loker kembali `kosong`.
    - **Riwayat global**: 200 transaksi terbaru seluruh pengguna beserta admin yang memproses.
    - Otorisasi server-side: `require_admin()` mengembalikan 401 bila belum login dan 403 bila role bukan admin.
-6. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
+6. **Kelola Stok Loker (Admin)**: Bagian **Kelola Loker** di panel admin.
+   - **Tambah**: `POST admin_lockers.php?action=create` — zona, nomor, ukuran, tarif harian & mingguan.
+   - **Ubah**: `POST ...?action=update` — field parsial, langsung terlihat di tampilan user.
+   - **Hapus**: `POST ...?action=delete` — ditolak `409` bila loker masih punya sewa aktif/pengajuan.
+   - **Kosongkan paksa**: `POST ...?action=release` — sewa aktif jadi `selesai` + `tanggal_dikembalikan`, pengajuan `menunggu` jadi `ditolak`, loker kembali `kosong` dan **muncul lagi** di tampilan user.
+   - Tabel kelola menampilkan status (`kosong`/`dipesan`/`terisi`), penyewa, dan filter per zona.
+7. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**.
+8. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
 1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel (atau `start-lockin.bat`).
