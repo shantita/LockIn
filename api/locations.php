@@ -12,6 +12,7 @@ $sql = "
         loc.deskripsi,
         COUNT(l.id) AS total_loker,
         COALESCE(SUM(CASE WHEN l.status = 'kosong' THEN 1 ELSE 0 END), 0) AS tersedia,
+        COALESCE(SUM(CASE WHEN l.status = 'dipesan' THEN 1 ELSE 0 END), 0) AS dipesan,
         COALESCE(SUM(CASE WHEN l.status = 'terisi' THEN 1 ELSE 0 END), 0) AS terisi
     FROM locations loc
     LEFT JOIN lockers l ON l.location_id = loc.id
@@ -26,6 +27,7 @@ foreach ($rows as &$row) {
     $row['id'] = (int) $row['id'];
     $row['total_loker'] = (int) $row['total_loker'];
     $row['tersedia'] = (int) $row['tersedia'];
+    $row['dipesan'] = (int) $row['dipesan'];
     $row['terisi'] = (int) $row['terisi'];
 }
 unset($row);

@@ -18,6 +18,8 @@ $sql = "
         r.total_biaya,
         r.status,
         r.tanggal_dikembalikan,
+        r.approved_at,
+        r.alasan_penolakan,
         r.created_at,
         l.nomor_loker,
         l.ukuran,

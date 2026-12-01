@@ -11,7 +11,7 @@ if ($method === 'GET' && $action === 'me') {
         json_response(true, 'Belum login.', null);
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, created_at FROM users WHERE id = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1');
     $stmt->execute([(int) $_SESSION['user_id']]);
     $user = $stmt->fetch();
 
@@ -93,7 +93,7 @@ if ($action === 'login') {
         json_response(false, 'Format email tidak valid.', null, 422);
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, password, created_at FROM users WHERE email = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, password, created_at FROM users WHERE email = ? LIMIT 1');
     $stmt->execute([$email]);
     $user = $stmt->fetch();
 

@@ -119,6 +119,59 @@ function require_auth(): int
 }
 
 /**
+ * Ambil baris user login (id, nama, email, nim_nis, role).
+ * Mengembalikan null bila sesi kosong atau user sudah tidak ada.
+ */
+function current_user(): ?array
+{
+    global $pdo;
+
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+
+    static $cached = null;
+    static $cachedId = null;
+
+    $id = (int) $_SESSION['user_id'];
+    if ($cached !== null && $cachedId === $id) {
+        return $cached;
+    }
+
+    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        return null;
+    }
+
+    $user['id'] = (int) $user['id'];
+    $cached = $user;
+    $cachedId = $id;
+
+    return $user;
+}
+
+/**
+ * Pastikan user login ber-role admin. Jika bukan -> 401 / 403 JSON.
+ * Mengembalikan baris user admin.
+ */
+function require_admin(): array
+{
+    $user = current_user();
+
+    if ($user === null) {
+        json_response(false, 'Unauthorized. Silakan login sebagai admin.', null, 401);
+    }
+    if (($user['role'] ?? 'user') !== 'admin') {
+        json_response(false, 'Akses ditolak. Halaman ini khusus admin.', null, 403);
+    }
+
+    return $user;
+}
+
+/**
  * Batasi method HTTP yang diizinkan.
  */
 function require_method(array $allowed): string

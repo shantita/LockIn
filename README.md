@@ -15,17 +15,25 @@ lockin/
 │   ├── locations.php    # Daftar zona lokasi & jumlah loker tersedia/terisi
 │   ├── lockers.php      # Daftar loker beserta filter zona & status
 │   ├── read.php         # CRUD Read: riwayat sewa milik user login + flag overdue
-│   ├── create.php       # CRUD Create: sewa loker + cegah double booking (FOR UPDATE)
+│   ├── create.php       # CRUD Create: ajukan sewa loker (status menunggu approval)
 │   ├── update.php       # CRUD Update: perpanjang durasi sewa aktif
-│   └── delete.php       # CRUD Delete: tandai sewa selesai (riwayat) / hapus permanen
+│   ├── delete.php       # CRUD Delete: tandai sewa selesai (riwayat) / hapus permanen
+│   └── admin.php        # Endpoint admin: pending, all, stats, approve, reject
 ├── database/
 │   ├── schema.sql       # DDL 4 tabel berelasi (users, locations, lockers, rentals)
 │   ├── seed.sql         # Data awal zona, loker, user dummy, dan contoh transaksi
-│   └── migration_history.sql  # Migrasi kolom tanggal_dikembalikan (riwayat sewa)
+│   ├── migration_history.sql        # Migrasi kolom tanggal_dikembalikan
+│   └── migration_admin_approval.sql # Migrasi role admin + alur approval
 ├── public/
-│   ├── index.html       # Antarmuka HTML5 semantik
+│   ├── index.html       # Antarmuka HTML5 semantik (sisi pengguna)
 │   ├── style.css        # Styling CSS3 Grid/Flexbox responsif (desktop & mobile)
-│   └── app.js           # Fetch API, validasi form, kalkulasi biaya real-time, DOM
+│   ├── app.js           # Fetch API, validasi form, kalkulasi biaya real-time, DOM
+│   ├── admin.html       # Panel administrator: login + dashboard approval
+│   └── admin.js         # Logika panel admin (Fetch API, setujui/tolak)
+├── tools/
+│   ├── generate_logo.py      # Generator logo (palet dari style.css)
+│   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
+│   └── test_admin_flow.py    # Tes end-to-end alur approval admin
 └── README.md
 ```
 
@@ -34,25 +42,61 @@ lockin/
 2. **Autentikasi Pengguna**: Registrasi (`password_hash`) dan login (`password_verify`) berbasis PHP Session (`HttpOnly`, `SameSite=Lax`) serta logout.
 3. **Kalkulasi Biaya Instan (JavaScript DOM)**: Menghitung estimasi tanggal selesai dan total biaya secara real-time saat memilih loker, paket (`harian` / `mingguan`), jumlah durasi, dan tanggal mulai.
 4. **CRUD Penuh Data Sewa (`rentals`)**:
-   - **Create**: Menyewa loker kosong dengan transaksi database (`SELECT ... FOR UPDATE`) untuk mencegah pemesanan ganda (*double booking*).
+   - **Create**: Mengajukan sewa loker kosong dengan transaksi database (`SELECT ... FOR UPDATE`). Status awal `menunggu` dan loker ditahan sebagai `dipesan` sampai admin memutuskan.
    - **Read**: Melihat daftar sewa pada bagian **Loker Saya** lengkap dengan penanda status **OVERDUE** jika melewati `tanggal_selesai`. Sewa yang sudah dikembalikan tetap tampil dengan badge **Selesai** + tanggal pengembalian.
    - **Update**: Memperpanjang durasi sewa aktif dan menghitung ulang tanggal selesai serta total biaya di server.
    - **Delete**: Dua mode — `return` menandai sewa `selesai` + menyimpan `tanggal_dikembalikan` (data tetap tersimpan sebagai riwayat, loker jadi `kosong`), dan `delete` untuk menghapus permanen baris riwayat.
-5. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, serta sanitasi output DOM (`escapeHtml`) untuk mencegah XSS.
+5. **Panel Admin & Approval Peminjaman**: Halaman terpisah `public/admin.html` dengan login khusus akun ber-role `admin`.
+   - **Dashboard**: 8 kartu ringkasan (menunggu, aktif, selesai, ditolak, loker kosong/dipesan/terisi, total pendapatan).
+   - **Setujui**: `rentals.status` jadi `aktif`, `lockers.status` jadi `terisi`, `approved_by` + `approved_at` tercatat.
+   - **Tolak**: `rentals.status` jadi `ditolak` + `alasan_penolakan`, loker kembali `kosong`.
+   - **Riwayat global**: 200 transaksi terbaru seluruh pengguna beserta admin yang memproses.
+   - Otorisasi server-side: `require_admin()` mengembalikan 401 bila belum login dan 403 bila role bukan admin.
+6. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
-1. Pastikan folder `lockin` berada di `C:\xampp\htdocs\lockin`.
-2. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel.
-3. Impor skema dan data awal ke MySQL:
+1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel (atau `start-lockin.bat`).
+2. Impor skema dan data awal ke MySQL:
    ```bash
    mysql -u root < database/schema.sql
    mysql -u root < database/seed.sql
    ```
    *(Atau melalui phpMyAdmin dengan mengimpor `database/schema.sql` lalu `database/seed.sql`.)*
-4. Buka browser dan akses:
+3. **Database yang sudah berjalan** — jalankan migrasi (sekali saja, berurutan):
+   ```bash
+   mysql -u root lockin_db < database/migration_history.sql
+   mysql -u root lockin_db < database/migration_admin_approval.sql
    ```
-   http://localhost/lockin/public/
+4. Buat akun administrator (hash password harus dibuat PHP, tidak bisa lewat `.sql`):
+   ```bash
+   php tools/make_admin.php
    ```
-5. Akun demo bawaan (`seed.sql`):
-   - **Email**: `andi@lockin.ac.id` atau `siti@lockin.ac.id`
-   - **Password**: `password123`
+   Default: `admin@lockin.ac.id` / `admin123`. Kredensial lain:
+   ```bash
+   php tools/make_admin.php "Nama Admin" admin@kampus.ac.id ADMIN002 passwordbaru
+   ```
+5. Buka browser:
+   - Situs pengguna: `http://LockIn.com`
+   - Panel admin: `http://LockIn.com/admin.html`
+6. Akun demo:
+   - **User** — `andi@lockin.ac.id` / `password123` (juga `siti@lockin.ac.id`)
+   - **Admin** — `admin@lockin.ac.id` / `admin123`
+
+## Alur Approval Peminjaman
+
+```
+User pilih loker  ->  create.php       ->  rentals.status = 'menunggu'
+                                          lockers.status = 'dipesan'
+Admin buka panel  ->  admin.php?action=pending
+Admin "Setujui"   ->  admin.php?action=approve  ->  rentals.status = 'aktif'
+                                                    lockers.status = 'terisi'
+Admin "Tolak"     ->  admin.php?action=reject   ->  rentals.status = 'ditolak'
+                                                    lockers.status = 'kosong'
+User "Kembalikan" ->  delete.php (mode=return)  ->  rentals.status = 'selesai'
+                                                    lockers.status = 'kosong'
+```
+
+Tes otomatis seluruh alur:
+```bash
+python tools/test_admin_flow.py
+```

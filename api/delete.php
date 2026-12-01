@@ -46,6 +46,10 @@ try {
             $pdo->rollBack();
             json_response(false, 'Sewa ini sudah dikembalikan sebelumnya.', null, 409);
         }
+        if ($rental['status'] !== 'aktif') {
+            $pdo->rollBack();
+            json_response(false, 'Hanya sewa berstatus aktif yang bisa dikembalikan.', null, 409);
+        }
 
         $returnStmt = $pdo->prepare(
             "UPDATE rentals
@@ -75,6 +79,11 @@ try {
     // mode === 'delete' -> hapus permanen riwayat
     if ($rental['status'] === 'aktif') {
         $updateLocker = $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ?");
+        $updateLocker->execute([$lockerId]);
+    }
+    if ($rental['status'] === 'menunggu') {
+        // Pengajuan yang belum diproses admin: batalkan dan lepaskan loker.
+        $updateLocker = $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ? AND status = 'dipesan'");
         $updateLocker->execute([$lockerId]);
     }
 

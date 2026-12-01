@@ -40,7 +40,7 @@ try {
 
     if ($locker['status'] !== 'kosong') {
         $pdo->rollBack();
-        json_response(false, 'Loker sedang terisi. Pilih loker lain.', null, 409);
+        json_response(false, 'Loker sedang tidak tersedia. Pilih loker lain.', null, 409);
     }
 
     $days = $paket === 'mingguan' ? ($jumlahDurasi * 7) : $jumlahDurasi;
@@ -55,7 +55,7 @@ try {
 
     $insertStmt = $pdo->prepare(
         "INSERT INTO rentals (user_id, locker_id, paket, jumlah_durasi, tanggal_mulai, tanggal_selesai, total_biaya, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'aktif')"
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'menunggu')"
     );
     $insertStmt->execute([
         $userId,
@@ -68,12 +68,13 @@ try {
     ]);
     $rentalId = (int) $pdo->lastInsertId();
 
-    $updateLockerStmt = $pdo->prepare("UPDATE lockers SET status = 'terisi' WHERE id = ?");
+    // Loker ditahan sebagai 'dipesan' sampai admin menyetujui / menolak.
+    $updateLockerStmt = $pdo->prepare("UPDATE lockers SET status = 'dipesan' WHERE id = ?");
     $updateLockerStmt->execute([$lockerId]);
 
     $pdo->commit();
 
-    json_response(true, 'Sewa loker berhasil dibuat.', [
+    json_response(true, 'Pengajuan sewa terkirim. Menunggu persetujuan admin.', [
         'id' => $rentalId,
         'user_id' => $userId,
         'locker_id' => $lockerId,
@@ -83,7 +84,7 @@ try {
         'tanggal_mulai' => $tanggalMulai,
         'tanggal_selesai' => $tanggalSelesai,
         'total_biaya' => $totalBiaya,
-        'status' => 'aktif',
+        'status' => 'menunggu',
     ], 201);
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {

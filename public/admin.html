@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — LockIn</title>
+  <meta name="description" content="Panel administrator LockIn untuk menyetujui atau menolak pengajuan peminjaman loker.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="LockIn Beranda">
+        <img src="assets/logo.png" alt="Logo LockIn" class="brand-logo" width="38" height="38">
+        <span class="brand-text">
+          <strong>LockIn</strong>
+          <small>Panel Administrator</small>
+        </span>
+      </a>
+
+      <div class="auth-nav">
+        <div id="admin-guest" class="guest-actions">
+          <a href="index.html" class="btn btn-outline btn-sm">Kembali ke Situs</a>
+        </div>
+        <div id="admin-user" class="user-actions hidden">
+          <div class="user-chip">
+            <strong id="admin-name">-</strong>
+            <small id="admin-email">-</small>
+          </div>
+          <a href="index.html" class="btn btn-outline btn-sm">Situs</a>
+          <button type="button" id="btn-admin-logout" class="btn btn-outline btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ LOGIN ADMIN ============ -->
+    <section id="admin-login-section" class="section">
+      <div class="container">
+        <div class="card auth-card">
+          <h1>Login Administrator</h1>
+          <p class="text-muted">Masuk dengan akun ber-role admin untuk memproses pengajuan peminjaman loker.</p>
+
+          <form id="admin-login-form" novalidate>
+            <div class="form-group">
+              <label for="admin-login-email">Email Admin</label>
+              <input type="email" id="admin-login-email" name="email" autocomplete="username"
+                     placeholder="admin@lockin.ac.id" required>
+              <small class="field-error" id="err-admin-login-email"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="admin-login-password">Password</label>
+              <input type="password" id="admin-login-password" name="password" autocomplete="current-password"
+                     placeholder="Masukkan password" required>
+              <small class="field-error" id="err-admin-login-password"></small>
+            </div>
+
+            <p class="form-notice hidden" id="admin-login-notice" role="alert"></p>
+
+            <button type="submit" class="btn btn-primary btn-block">Masuk sebagai Admin</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ADMIN ============ -->
+    <section id="admin-panel" class="section hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Dashboard Admin</h2>
+            <p>Kelola pengajuan peminjaman loker dari seluruh pengguna.</p>
+          </div>
+          <button type="button" id="btn-admin-refresh" class="btn btn-outline btn-sm">Muat Ulang</button>
+        </div>
+
+        <div class="admin-stats" id="admin-stats"></div>
+
+        <div class="card">
+          <h3>Pengajuan Menunggu Persetujuan</h3>
+          <p class="text-muted" id="pending-caption">Memuat data…</p>
+
+          <div class="table-wrap hidden" id="pending-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Daftar pengajuan peminjaman loker yang menunggu persetujuan admin</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pemohon</th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Paket &amp; Durasi</th>
+                  <th scope="col">Periode</th>
+                  <th scope="col">Total Biaya</th>
+                  <th scope="col">Diajukan</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pending-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="pending-empty">
+            <p>Tidak ada pengajuan yang menunggu persetujuan.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Seluruh Riwayat Peminjaman</h3>
+          <p class="text-muted">200 transaksi terbaru dari semua pengguna.</p>
+
+          <div class="table-wrap hidden" id="all-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Riwayat seluruh peminjaman loker</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pemohon</th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Paket</th>
+                  <th scope="col">Periode</th>
+                  <th scope="col">Total Biaya</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Diproses Oleh</th>
+                </tr>
+              </thead>
+              <tbody id="all-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="all-empty">
+            <p>Belum ada riwayat peminjaman.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 LockIn — Smart Locker Rental. Panel Administrator.</p>
+    </div>
+  </footer>
+
+  <!-- ============ MODAL TOLAK ============ -->
+  <div id="modal-reject" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reject-title">
+    <div class="modal-backdrop" id="reject-backdrop"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="modal-reject-title">Tolak Pengajuan</h3>
+        <button type="button" class="modal-close" id="btn-close-reject" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="text-muted" id="reject-target-info">-</p>
+
+        <form id="reject-form" novalidate>
+          <div class="form-group">
+            <label for="reject-alasan">Alasan Penolakan</label>
+            <textarea id="reject-alasan" name="alasan" rows="3" maxlength="255"
+                      placeholder="Contoh: Loker sudah dialokasikan untuk kegiatan kampus."></textarea>
+            <small class="field-error" id="err-reject-alasan"></small>
+          </div>
+
+          <div class="row-actions">
+            <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-reject">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

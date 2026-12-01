@@ -485,15 +485,52 @@
       .map((r) => {
         const overdue = Boolean(r.is_overdue) && Number(r.is_overdue) !== 0;
         const unit = String(r.paket).toLowerCase() === "mingguan" ? "minggu" : "hari";
-        const isAktif = String(r.status || "").toLowerCase() === "aktif";
-        const statusLabel = isAktif ? "Aktif" : "Selesai";
-        const statusClass = isAktif ? "badge-active" : "badge-done";
+        const status = String(r.status || "").toLowerCase();
+        const isAktif = status === "aktif";
+        const isMenunggu = status === "menunggu";
+        const isDitolak = status === "ditolak";
+
+        let statusLabel = "Selesai";
+        let statusClass = "badge-done";
+        if (isAktif) {
+          statusLabel = "Aktif";
+          statusClass = "badge-active";
+        } else if (isMenunggu) {
+          statusLabel = "Menunggu Persetujuan";
+          statusClass = "badge-pending";
+        } else if (isDitolak) {
+          statusLabel = "Ditolak";
+          statusClass = "badge-rejected";
+        }
+
         const returnedInfo = r.tanggal_dikembalikan
           ? `<small class="text-muted returned-at">Dikembalikan: ${formatDateTimeID(r.tanggal_dikembalikan)}</small>`
           : "";
+        const rejectedInfo =
+          isDitolak && r.alasan_penolakan
+            ? `<small class="text-muted returned-at">Alasan: ${escapeHtml(r.alasan_penolakan)}</small>`
+            : "";
+
+        let actionHtml;
+        if (isAktif) {
+          actionHtml = `
+            <button type="button" class="btn btn-outline btn-sm btn-extend-rental" data-rental-id="${escapeHtml(r.id)}">
+              Perpanjang
+            </button>
+            <button type="button" class="btn btn-primary btn-sm btn-return-rental" data-rental-id="${escapeHtml(r.id)}">
+              Kembalikan Loker
+            </button>`;
+        } else if (isMenunggu) {
+          actionHtml = `
+            <button type="button" class="btn btn-danger btn-sm btn-delete-rental" data-rental-id="${escapeHtml(r.id)}">
+              Batalkan Pengajuan
+            </button>`;
+        } else {
+          actionHtml = `<span class="text-muted history-note">Arsip</span>`;
+        }
 
         return `
-          <tr class="${overdue ? "row-overdue" : ""} ${isAktif ? "" : "row-done"}">
+          <tr class="${overdue ? "row-overdue" : ""} ${isAktif || isMenunggu ? "" : "row-done"}">
             <td data-label="Loker">
               <strong>${escapeHtml(r.nomor_loker)}</strong><br>
               <small class="text-muted">Ukuran: ${escapeHtml(r.ukuran)}</small>
@@ -509,21 +546,11 @@
                 <span class="badge ${statusClass}">${statusLabel}</span>
                 ${overdue ? `<span class="badge badge-overdue">OVERDUE</span>` : ""}
                 ${returnedInfo}
+                ${rejectedInfo}
               </div>
             </td>
             <td data-label="Aksi">
-              <div class="row-actions">
-                ${
-                  isAktif
-                    ? `<button type="button" class="btn btn-outline btn-sm btn-extend-rental" data-rental-id="${escapeHtml(r.id)}">
-                         Perpanjang
-                       </button>
-                       <button type="button" class="btn btn-primary btn-sm btn-return-rental" data-rental-id="${escapeHtml(r.id)}">
-                         Kembalikan Loker
-                       </button>`
-                    : `<span class="text-muted history-note">Arsip</span>`
-                }
-              </div>
+              <div class="row-actions">${actionHtml}</div>
             </td>
           </tr>
         `;

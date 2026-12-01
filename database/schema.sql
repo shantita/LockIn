@@ -20,6 +20,7 @@ CREATE TABLE users (
   email VARCHAR(100) NOT NULL UNIQUE,
   nim_nis VARCHAR(30) NOT NULL,
   password VARCHAR(255) NOT NULL,
+  role ENUM('user','admin') NOT NULL DEFAULT 'user',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -38,7 +39,7 @@ CREATE TABLE lockers (
   ukuran ENUM('Kecil','Medium','Besar') NOT NULL DEFAULT 'Medium',
   tarif_harian INT NOT NULL,
   tarif_mingguan INT NOT NULL,
-  status ENUM('kosong','terisi') NOT NULL DEFAULT 'kosong',
+  status ENUM('kosong','dipesan','terisi') NOT NULL DEFAULT 'kosong',
   UNIQUE KEY uq_location_nomor (location_id, nomor_loker),
   CONSTRAINT fk_lockers_location
     FOREIGN KEY (location_id) REFERENCES locations(id)
@@ -56,8 +57,11 @@ CREATE TABLE rentals (
   tanggal_mulai DATE NOT NULL,
   tanggal_selesai DATE NOT NULL,
   total_biaya INT NOT NULL,
-  status ENUM('aktif','selesai') NOT NULL DEFAULT 'aktif',
+  status ENUM('menunggu','aktif','ditolak','selesai') NOT NULL DEFAULT 'menunggu',
   tanggal_dikembalikan DATETIME NULL DEFAULT NULL,
+  approved_by INT NULL DEFAULT NULL,
+  approved_at DATETIME NULL DEFAULT NULL,
+  alasan_penolakan VARCHAR(255) NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_rentals_user
     FOREIGN KEY (user_id) REFERENCES users(id)
@@ -66,5 +70,9 @@ CREATE TABLE rentals (
   CONSTRAINT fk_rentals_locker
     FOREIGN KEY (locker_id) REFERENCES lockers(id)
     ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_rentals_admin
+    FOREIGN KEY (approved_by) REFERENCES users(id)
+    ON DELETE SET NULL
     ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

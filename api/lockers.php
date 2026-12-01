@@ -20,9 +20,9 @@ if ($locationIdParam !== null) {
 }
 
 if ($statusParam !== null) {
-    $allowedStatuses = ['kosong', 'terisi'];
+    $allowedStatuses = ['kosong', 'dipesan', 'terisi'];
     if (!in_array($statusParam, $allowedStatuses, true)) {
-        json_response(false, 'Parameter status harus kosong atau terisi.', null, 422);
+        json_response(false, 'Parameter status harus kosong, dipesan, atau terisi.', null, 422);
     }
     $conditions[] = 'l.status = ?';
     $params[] = $statusParam;
