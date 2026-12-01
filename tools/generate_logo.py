@@ -17,13 +17,26 @@ tidak ada detail tipis yang hilang saat dirender 40px di header.
 """
 
 import math
+import os
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-# ---------- Palet dari public/style.css ----------
-PRIMARY = (0x02, 0x84, 0xC7)  # --primary #0284c7
-ACCENT = (0x01, 0xA3, 0xE4)   # --accent  #01a3e4
+# ---------- Palet ----------
+# Varian dipilih lewat env LOGO_VARIANT: "brass" (default) atau "blue"
+_VARIANT = os.environ.get("LOGO_VARIANT", "brass").lower()
+
+PALETTES = {
+    # kuningan: selaras --accent #965a05 di style.css
+    "brass": {"primary": (0x96, 0x5A, 0x05), "accent": (0xC0, 0x84, 0x1B),
+              "hex1": "#965a05", "hex2": "#c0841b"},
+    # biru lama, disimpan sebagai pembanding
+    "blue": {"primary": (0x02, 0x84, 0xC7), "accent": (0x01, 0xA3, 0xE4),
+             "hex1": "#0284c7", "hex2": "#01a3e4"},
+}
+_P = PALETTES.get(_VARIANT, PALETTES["brass"])
+PRIMARY = _P["primary"]
+ACCENT = _P["accent"]
 WHITE = (0xFF, 0xFF, 0xFF)
 
 BASE = 256
@@ -147,8 +160,8 @@ def build_logo() -> Image.Image:
 SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="LockIn">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0284c7"/>
-      <stop offset="1" stop-color="#01a3e4"/>
+      <stop offset="0" stop-color="{h1}"/>
+      <stop offset="1" stop-color="{h2}"/>
     </linearGradient>
     <mask id="m">
       <rect width="256" height="256" fill="#000"/>
@@ -171,16 +184,17 @@ def main() -> None:
     master = build_logo()
 
     logo = master.resize((256, 256), Image.LANCZOS)
-    logo.save(ASSETS / "logo.png", optimize=True)
+    logo.save(ASSETS / f"logo_{_VARIANT}.png", optimize=True)
 
     favicon = master.resize((64, 64), Image.LANCZOS)
-    favicon.save(ASSETS / "favicon.png", optimize=True)
+    favicon.save(ASSETS / f"favicon_{_VARIANT}.png", optimize=True)
 
-    (ASSETS / "logo.svg").write_text(SVG, encoding="utf-8")
+    (ASSETS / f"logo_{_VARIANT}.svg").write_text(
+        SVG.format(h1=_P["hex1"], h2=_P["hex2"]), encoding="utf-8")
 
-    print(f"logo.png    {logo.size}  {(ASSETS / 'logo.png').stat().st_size} bytes")
-    print(f"favicon.png {favicon.size}  {(ASSETS / 'favicon.png').stat().st_size} bytes")
-    print(f"logo.svg    {(ASSETS / 'logo.svg').stat().st_size} bytes")
+    print(f"logo_{_VARIANT}.png    {logo.size}  {(ASSETS / f'logo_{_VARIANT}.png').stat().st_size} bytes")
+    print(f"favicon_{_VARIANT}.png {favicon.size}  {(ASSETS / f'favicon_{_VARIANT}.png').stat().st_size} bytes")
+    print(f"logo_{_VARIANT}.svg    {(ASSETS / f'logo_{_VARIANT}.svg').stat().st_size} bytes")
 
 
 if __name__ == "__main__":

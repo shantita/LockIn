@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LockIn — Sistem Penyewaan Loker Kampus</title>
+  <title>LockIn — Sewa Loker Kampus</title>
   <link rel="icon" type="image/png" href="assets/logo.webp">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,10 +11,10 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="#zona-lokasi" class="brand" aria-label="LockIn Beranda">
-        <img src="assets/logo.webp" alt="Logo LockIn" class="brand-logo" width="38" height="38">
+        <img src="assets/logo.webp" alt="Logo LockIn" class="brand-logo" width="32" height="32">
         <span class="brand-text">
           <strong>LockIn</strong>
-          <small>Smart Locker Rental</small>
+          <small>Sewa loker kampus</small>
         </span>
       </a>
 
@@ -33,9 +33,10 @@
 
       <nav id="main-nav" class="main-nav" aria-label="Navigasi Utama">
         <ul class="nav-links">
-          <li><a href="#zona-lokasi" class="nav-link">Beranda / Loker</a></li>
-          <li><a href="#sewa-loker" class="nav-link">Sewa Loker</a></li>
-          <li><a href="#loker-saya" class="nav-link">Loker Saya</a></li>
+          <li><a href="#zona-lokasi" class="nav-link">Zona</a></li>
+          <li><a href="#daftar-loker" class="nav-link">Loker</a></li>
+          <li><a href="#sewa-loker" class="nav-link">Sewa</a></li>
+          <li><a href="#loker-saya" class="nav-link">Loker saya</a></li>
         </ul>
 
         <div id="auth-nav" class="auth-nav">
@@ -59,27 +60,28 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="hero-copy">
-          <span class="eyebrow">Penyewaan Loker Mandiri</span>
-          <h1>Simpan barang aman, sewa loker dalam hitungan detik.</h1>
+          <span class="eyebrow">Loker kampus · harian &amp; mingguan</span>
+          <h1>Titip barang di loker kampus, bayar per hari atau per minggu</h1>
           <p>
-            Pilih zona lokasi, cek ketersediaan loker secara real-time, atur durasi harian atau mingguan, dan kelola masa sewa Anda langsung dari satu halaman.
+            Cek loker yang kosong di tiap zona, ajukan sewa, lalu ambil kuncinya setelah
+            admin menyetujui. Masa sewa dan biaya dihitung otomatis sebelum Anda kirim.
           </p>
           <div class="hero-cta">
-            <a href="#daftar-loker" class="btn btn-primary">Lihat Daftar Loker</a>
-            <a href="#sewa-loker" class="btn btn-secondary">Mulai Sewa</a>
+            <a href="#daftar-loker" class="btn btn-primary">Cari loker kosong</a>
+            <a href="#sewa-loker" class="btn btn-outline">Ajukan sewa</a>
           </div>
         </div>
         <aside class="hero-stats" aria-label="Ringkasan ketersediaan">
           <div class="stat-box">
-            <span class="stat-label">Total Zona</span>
+            <span class="stat-label">Total zona</span>
             <strong id="stat-total-zones" class="stat-value">0</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Loker Kosong</span>
+            <span class="stat-label">Loker kosong</span>
             <strong id="stat-available-lockers" class="stat-value text-success">0</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Loker Terisi</span>
+            <span class="stat-label">Loker terisi</span>
             <strong id="stat-occupied-lockers" class="stat-value text-muted">0</strong>
           </div>
         </aside>
@@ -90,11 +92,11 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Ringkasan Zona Lokasi</h2>
-            <p>Klik kartu zona untuk memfilter daftar loker pada lokasi tersebut.</p>
+            <h2>Zona lokasi</h2>
+            <p>Pilih zona untuk menyaring daftar loker di lokasi tersebut.</p>
           </div>
           <button type="button" id="btn-reset-zone" class="btn btn-ghost btn-sm hidden">
-            Tampilkan Semua Zona
+            Tampilkan semua zona
           </button>
         </div>
 
@@ -108,21 +110,21 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Daftar Loker</h2>
-            <p>Filter berdasarkan zona lokasi atau status ketersediaan loker.</p>
+            <h2>Loker tersedia</h2>
+            <p>Hanya loker kosong yang ditampilkan. Loker yang sedang disewa atau menunggu persetujuan disembunyikan.</p>
           </div>
 
           <form id="filter-form" class="filter-bar" onsubmit="return false;">
             <div class="filter-group">
               <label for="filter-location">Zona</label>
               <select id="filter-location" name="location_id">
-                <option value="">Semua Zona</option>
+                <option value="">Semua zona</option>
               </select>
             </div>
             <div class="filter-group">
               <label for="filter-status">Status</label>
               <select id="filter-status" name="status">
-                <option value="">Semua Status</option>
+                <option value="">Semua status</option>
                 <option value="kosong">Kosong</option>
               </select>
             </div>
@@ -140,8 +142,8 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Form Sewa Loker</h2>
-            <p>Pilih loker kosong dan durasi sewa untuk melihat estimasi biaya secara otomatis.</p>
+            <h2>Ajukan sewa</h2>
+            <p>Pilih loker, paket, dan durasi. Rincian biaya muncul di panel samping sebelum dikirim.</p>
           </div>
         </div>
 
@@ -150,15 +152,15 @@
             <form id="rental-form" novalidate>
               <div class="form-grid">
                 <div class="form-field form-field-full">
-                  <label for="rent-locker">Pilih Loker Kosong <span class="req">*</span></label>
+                  <label for="rent-locker">Loker kosong <span class="req">*</span></label>
                   <select id="rent-locker" name="locker_id" required>
-                    <option value="">-- Pilih loker yang tersedia --</option>
+                    <option value="">Pilih loker yang tersedia</option>
                   </select>
                   <small id="err-rent-locker" class="field-error" aria-live="polite"></small>
                 </div>
 
                 <div class="form-field">
-                  <label for="rent-paket">Paket Sewa <span class="req">*</span></label>
+                  <label for="rent-paket">Paket sewa <span class="req">*</span></label>
                   <select id="rent-paket" name="paket" required>
                     <option value="harian">Harian</option>
                     <option value="mingguan">Mingguan</option>
@@ -167,7 +169,7 @@
                 </div>
 
                 <div class="form-field">
-                  <label for="rent-durasi">Jumlah Durasi <span class="req">*</span></label>
+                  <label for="rent-durasi">Jumlah durasi <span class="req">*</span></label>
                   <input
                     type="number"
                     id="rent-durasi"
@@ -182,7 +184,7 @@
                 </div>
 
                 <div class="form-field form-field-full">
-                  <label for="rent-tanggal">Tanggal Mulai <span class="req">*</span></label>
+                  <label for="rent-tanggal">Tanggal mulai <span class="req">*</span></label>
                   <input type="date" id="rent-tanggal" name="tanggal_mulai" required>
                   <small id="err-rent-tanggal" class="field-error" aria-live="polite"></small>
                 </div>
@@ -190,25 +192,25 @@
 
               <div class="form-actions">
                 <button type="submit" id="btn-submit-rental" class="btn btn-primary btn-block">
-                  Konfirmasi &amp; Sewa Loker
+                  Kirim pengajuan sewa
                 </button>
               </div>
             </form>
           </article>
 
           <article class="card summary-card" aria-live="polite">
-            <h3>Estimasi Sewa Real-Time</h3>
+            <h3>Rincian sebelum dikirim</h3>
             <dl class="summary-list">
               <div class="summary-item">
-                <dt>Loker Dipilih</dt>
+                <dt>Loker dipilih</dt>
                 <dd id="est-locker">-</dd>
               </div>
               <div class="summary-item">
-                <dt>Zona &amp; Ukuran</dt>
+                <dt>Zona &amp; ukuran</dt>
                 <dd id="est-zone-size">-</dd>
               </div>
               <div class="summary-item">
-                <dt>Tarif Satuan</dt>
+                <dt>Tarif satuan</dt>
                 <dd id="est-rate">-</dd>
               </div>
               <div class="summary-item">
@@ -216,20 +218,20 @@
                 <dd id="est-duration">-</dd>
               </div>
               <div class="summary-item">
-                <dt>Tanggal Mulai</dt>
+                <dt>Tanggal mulai</dt>
                 <dd id="est-start-date">-</dd>
               </div>
               <div class="summary-item">
-                <dt>Estimasi Selesai</dt>
+                <dt>Estimasi selesai</dt>
                 <dd id="est-end-date">-</dd>
               </div>
               <div class="summary-item summary-total">
-                <dt>Estimasi Total Biaya</dt>
+                <dt>Estimasi total biaya</dt>
                 <dd id="est-total-cost">Rp 0</dd>
               </div>
             </dl>
             <p id="rent-auth-hint" class="auth-hint hidden">
-              Anda belum login. Silakan <button type="button" id="btn-inline-login" class="link-btn">login terlebih dahulu</button> sebelum mengirim penyewaan.
+              Anda belum login. <button type="button" id="btn-inline-login" class="link-btn">Login dulu</button> sebelum mengirim pengajuan.
             </p>
           </article>
         </div>
@@ -240,17 +242,17 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Loker Saya</h2>
-            <p>Riwayat dan status penyewaan loker aktif Anda.</p>
+            <h2>Loker saya</h2>
+            <p>Riwayat dan status sewa Anda. Hanya sewa milik akun ini yang tampil.</p>
           </div>
           <button type="button" id="btn-refresh-rentals" class="btn btn-outline btn-sm hidden">
-            Muat Ulang
+            Muat ulang
           </button>
         </div>
 
         <div id="rentals-guest" class="card empty-card">
-          <p>Silakan login untuk melihat daftar loker yang sedang Anda sewa, memperpanjang durasi, atau mengembalikan loker.</p>
-          <button type="button" id="btn-rentals-login" class="btn btn-primary">Login Sekarang</button>
+          <p>Login untuk melihat sewa yang sedang berjalan, memperpanjang durasi, atau mengembalikan loker.</p>
+          <button type="button" id="btn-rentals-login" class="btn btn-primary">Login</button>
         </div>
 
         <div id="rentals-container" class="hidden">
@@ -260,9 +262,9 @@
                 <tr>
                   <th>Loker</th>
                   <th>Zona</th>
-                  <th>Paket &amp; Durasi</th>
+                  <th>Paket &amp; durasi</th>
                   <th>Periode</th>
-                  <th>Total Biaya</th>
+                  <th>Total biaya</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -271,8 +273,8 @@
             </table>
           </div>
           <div id="rentals-empty" class="card empty-card hidden">
-            <p>Anda belum memiliki riwayat penyewaan loker.</p>
-            <a href="#daftar-loker" class="btn btn-primary">Cari Loker Kosong</a>
+            <p>Belum ada riwayat sewa di akun ini.</p>
+            <a href="#daftar-loker" class="btn btn-primary">Cari loker kosong</a>
           </div>
         </div>
       </div>
@@ -281,7 +283,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>&copy; <span id="footer-year"></span> <strong>LockIn</strong> — Sistem Penyewaan Loker.</p>
+      <p>&copy; <span id="footer-year"></span> <strong>LockIn</strong> — Sewa loker kampus.</p>
     </div>
   </footer>
 
@@ -318,7 +320,7 @@
 
         <form id="register-form" class="hidden" novalidate>
           <div class="form-field">
-            <label for="reg-nama">Nama Lengkap <span class="req">*</span></label>
+            <label for="reg-nama">Nama lengkap <span class="req">*</span></label>
             <input type="text" id="reg-nama" name="nama" placeholder="Contoh: Budi Santoso" required autocomplete="name">
             <small id="err-reg-nama" class="field-error" aria-live="polite"></small>
           </div>
@@ -337,7 +339,7 @@
             <input type="password" id="reg-password" name="password" placeholder="Minimal 6 karakter" required autocomplete="new-password">
             <small id="err-reg-password" class="field-error" aria-live="polite"></small>
           </div>
-          <button type="submit" id="btn-submit-register" class="btn btn-primary btn-block">Daftar Akun</button>
+          <button type="submit" id="btn-submit-register" class="btn btn-primary btn-block">Daftar akun</button>
         </form>
       </div>
     </div>
@@ -348,7 +350,7 @@
     <div class="modal-backdrop" data-close-modal="extend-modal"></div>
     <div class="modal-dialog modal-dialog-sm">
       <div class="modal-header">
-        <h3 id="extend-modal-title">Perpanjang Masa Sewa</h3>
+        <h3 id="extend-modal-title">Perpanjang masa sewa</h3>
         <button type="button" class="modal-close" data-close-modal="extend-modal" aria-label="Tutup modal">&times;</button>
       </div>
       <div class="modal-body">
@@ -360,13 +362,13 @@
             <p>Selesai saat ini: <strong id="extend-current-end">-</strong></p>
           </div>
           <div class="form-field">
-            <label for="extend-durasi">Tambah Durasi (<span id="extend-unit-label">hari</span>) <span class="req">*</span></label>
+            <label for="extend-durasi">Tambah durasi (<span id="extend-unit-label">hari</span>) <span class="req">*</span></label>
             <input type="number" id="extend-durasi" name="tambah_durasi" min="1" max="365" step="1" value="1" required>
             <small id="err-extend-durasi" class="field-error" aria-live="polite"></small>
           </div>
           <div class="modal-actions">
             <button type="button" class="btn btn-ghost" data-close-modal="extend-modal">Batal</button>
-            <button type="submit" id="btn-submit-extend" class="btn btn-primary">Simpan Perpanjangan</button>
+            <button type="submit" id="btn-submit-extend" class="btn btn-primary">Simpan perpanjangan</button>
           </div>
         </form>
       </div>

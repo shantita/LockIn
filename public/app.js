@@ -352,9 +352,9 @@
             </div>
             <div class="zone-meta">
               <span class="slot-pill ${tersedia === 0 ? "full" : ""}">
-                Tersedia ${tersedia} / ${total}
+                ${tersedia} dari ${total} kosong
               </span>
-              <span class="text-muted">Terisi: ${terisi}</span>
+              <span class="text-muted">${terisi} terisi</span>
             </div>
           </article>
         `;
@@ -365,7 +365,7 @@
   function populateLocationFilter() {
     const select = document.getElementById("filter-location");
     const current = state.filters.location_id;
-    const options = [`<option value="">Semua Zona</option>`];
+    const options = [`<option value="">Semua zona</option>`];
     state.locations.forEach((loc) => {
       options.push(`<option value="${escapeHtml(loc.id)}">${escapeHtml(loc.nama_zona)}</option>`);
     });
@@ -395,13 +395,13 @@
             </div>
 
             <div class="locker-details">
-              <div>Ukuran: <strong>${escapeHtml(locker.ukuran)}</strong></div>
-              <div>Tarif Harian: <strong>${formatRupiah(locker.tarif_harian)}</strong></div>
-              <div>Tarif Mingguan: <strong>${formatRupiah(locker.tarif_mingguan)}</strong></div>
+              <div>Ukuran <strong>${escapeHtml(locker.ukuran)}</strong></div>
+              <div>Harian <strong>${formatRupiah(locker.tarif_harian)}</strong></div>
+              <div>Mingguan <strong>${formatRupiah(locker.tarif_mingguan)}</strong></div>
             </div>
 
             <div>
-              <button type="button" class="btn btn-primary btn-block btn-rent-locker" data-locker-id="${escapeHtml(locker.id)}">Ajukan Sewa</button>
+              <button type="button" class="btn btn-primary btn-block btn-rent-locker" data-locker-id="${escapeHtml(locker.id)}">Ajukan sewa</button>
             </div>
           </article>
         `;
@@ -414,7 +414,7 @@
     const prevValue = select.value;
     const available = state.allLockers.filter((l) => isLockerAvailable(l.status));
 
-    const options = [`<option value="">-- Pilih loker yang tersedia --</option>`];
+    const options = [`<option value="">Pilih loker yang tersedia</option>`];
     available.forEach((l) => {
       options.push(
         `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nomor_loker)} — ${escapeHtml(l.nama_zona)} (${escapeHtml(l.ukuran)})</option>`
@@ -490,7 +490,7 @@
           statusLabel = "Aktif";
           statusClass = "badge-active";
         } else if (isMenunggu) {
-          statusLabel = "Menunggu Persetujuan";
+          statusLabel = "Menunggu";
           statusClass = "badge-pending";
         } else if (isDitolak) {
           statusLabel = "Ditolak";
@@ -512,12 +512,12 @@
               Perpanjang
             </button>
             <button type="button" class="btn btn-primary btn-sm btn-return-rental" data-rental-id="${escapeHtml(r.id)}">
-              Kembalikan Loker
+              Kembalikan loker
             </button>`;
         } else if (isMenunggu) {
           actionHtml = `
             <button type="button" class="btn btn-danger btn-sm btn-delete-rental" data-rental-id="${escapeHtml(r.id)}">
-              Batalkan Pengajuan
+              Batalkan pengajuan
             </button>`;
         } else {
           actionHtml = `<span class="text-muted history-note">Arsip</span>`;
@@ -527,18 +527,18 @@
           <tr class="${overdue ? "row-overdue" : ""} ${isAktif || isMenunggu ? "" : "row-done"}">
             <td data-label="Loker">
               <strong>${escapeHtml(r.nomor_loker)}</strong><br>
-              <small class="text-muted">Ukuran: ${escapeHtml(r.ukuran)}</small>
+              <small class="text-muted">${escapeHtml(r.ukuran)}</small>
             </td>
             <td data-label="Zona">${escapeHtml(r.nama_zona)}</td>
-            <td data-label="Paket & Durasi">${escapeHtml(r.paket)} (${escapeHtml(r.jumlah_durasi)} ${unit})</td>
+            <td data-label="Paket & durasi">${escapeHtml(r.paket)} (${escapeHtml(r.jumlah_durasi)} ${unit})</td>
             <td data-label="Periode">
               ${formatDateID(r.tanggal_mulai)} &ndash; ${formatDateID(r.tanggal_selesai)}
             </td>
-            <td data-label="Total Biaya"><strong>${formatRupiah(r.total_biaya)}</strong></td>
+            <td data-label="Total biaya"><strong>${formatRupiah(r.total_biaya)}</strong></td>
             <td data-label="Status">
               <div class="status-stack">
                 <span class="badge ${statusClass}">${statusLabel}</span>
-                ${overdue ? `<span class="badge badge-overdue">OVERDUE</span>` : ""}
+                ${overdue ? `<span class="badge badge-overdue">Lewat waktu</span>` : ""}
                 ${returnedInfo}
                 ${rejectedInfo}
               </div>
