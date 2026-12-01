@@ -7,7 +7,9 @@ require_method(['GET']);
 
 $locationIdParam = query_param('location_id');
 $statusParam = query_param('status');
-$includeAll = query_param('include_all') === '1';
+
+$viewer = current_user();
+$isAdmin = $viewer !== null && ($viewer['role'] ?? 'user') === 'admin';
 
 $conditions = [];
 $params = [];
@@ -20,16 +22,17 @@ if ($locationIdParam !== null) {
     $params[] = (int) $locationIdParam;
 }
 
-if ($statusParam !== null) {
+if (!$isAdmin) {
+    // Pengunjung & user biasa hanya boleh melihat loker kosong.
+    // Loker dipesan/terisi disembunyikan; parameter status diabaikan.
+    $conditions[] = "l.status = 'kosong'";
+} elseif ($statusParam !== null) {
     $allowedStatuses = ['kosong', 'dipesan', 'terisi'];
     if (!in_array($statusParam, $allowedStatuses, true)) {
         json_response(false, 'Parameter status harus kosong, dipesan, atau terisi.', null, 422);
     }
     $conditions[] = 'l.status = ?';
     $params[] = $statusParam;
-} elseif (!$includeAll) {
-    // Tampilan user: loker yang sudah dipesan/terisi TIDAK ditampilkan.
-    $conditions[] = "l.status = 'kosong'";
 }
 
 $sql = "

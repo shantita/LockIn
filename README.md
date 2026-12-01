@@ -36,7 +36,11 @@ lockin/
 │   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
 │   ├── test_admin_flow.py    # Tes end-to-end alur approval admin
 │   ├── test_locker_admin.py  # Tes end-to-end CRUD loker + ketersediaan real-time
-│   └── test_bulk_actions.py  # Tes end-to-end aksi massal + tombol kembalikan user
+│   ├── test_bulk_actions.py  # Tes end-to-end aksi massal + tombol kembalikan user
+│   ├── test_user_buttons.py  # Tes tombol user (kembalikan aktif / batalkan menunggu)
+│   ├── test_privacy.py       # Tes privasi riwayat + isolasi data antar user
+│   ├── check_render_buttons.js # Render nyata renderRentals() per status
+│   └── check_dom_ids.py      # Pastikan semua getElementById ada di HTML
 └── README.md
 ```
 
@@ -62,8 +66,9 @@ lockin/
    - **Kosongkan paksa**: `POST ...?action=release` — sewa aktif jadi `selesai` + `tanggal_dikembalikan`, pengajuan `menunggu` jadi `ditolak`, loker kembali `kosong` dan **muncul lagi** di tampilan user.
    - **Aksi massal**: checkbox per baris + *pilih semua*. `POST ...?action=release_bulk` (body `{"ids":[1,2,3]}`) mengosongkan banyak loker sekaligus; `POST ...?action=delete_bulk` menghapus massal dan menolak `409` bila ada satu saja loker yang masih punya sewa aktif/pengajuan. Keduanya berjalan dalam satu transaksi dengan `SELECT ... FOR UPDATE ORDER BY id` (hindari deadlock).
    - Tabel kelola menampilkan status (`kosong`/`dipesan`/`terisi`), penyewa, dan filter per zona.
-7. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**.
-8. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
+7. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**. Penyaringan ini dipaksa di server: parameter `?status=` dan `?include_all=1` hanya dihormati bila sesi ber-role `admin`.
+8. **Riwayat Sewa Bersifat Privat**: `GET read.php` memakai `WHERE r.user_id = ?` dari sesi, sehingga user hanya melihat sewa miliknya sendiri. `update.php` dan `delete.php` juga menyertakan `AND user_id = ?` pada `SELECT ... FOR UPDATE`, jadi percobaan mengubah/menghapus sewa milik user lain dijawab `404`. Riwayat global hanya tersedia di panel admin (`admin.php?action=all`).
+9. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
 1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel (atau `start-lockin.bat`).
