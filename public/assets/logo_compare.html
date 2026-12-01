@@ -21,19 +21,16 @@
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     line-height: 1.6;
   }
-  .wrap { max-width: 980px; margin: 0 auto; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
   h1 { font-size: 24px; font-weight: 500; margin: 0 0 8px; }
   .lead { color: var(--text-secondary); margin: 0 0 32px; font-size: 14px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
   .card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 12px; padding: 24px;
   }
-  .card h2 {
-    font-size: 13px; font-weight: 600; margin: 0 0 4px;
-    letter-spacing: 0.02em;
-  }
+  .card h2 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
   .card .sub { font-size: 12px; color: var(--text-muted); margin: 0 0 20px; }
   .brand { display: inline-flex; align-items: center; gap: 12px; }
   .brand img { width: 32px; height: 32px; object-fit: contain; display: block; }
@@ -44,13 +41,14 @@
     border: 1px solid var(--border); border-radius: 8px;
     padding: 14px 16px; background: var(--surface); margin-bottom: 20px;
   }
-  .big { text-align: center; padding: 16px 0 8px; }
-  .big img { width: 96px; height: 96px; object-fit: contain; }
-  .swatches { display: flex; gap: 8px; margin-top: 16px; }
-  .sw { flex: 1; height: 36px; border-radius: 6px; border: 1px solid var(--border); }
-  .sw-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .big { text-align: center; padding: 12px 0; }
+  .big img { width: 112px; height: 112px; object-fit: contain; }
+  .sizes { display: flex; align-items: center; justify-content: center;
+           gap: 16px; padding: 12px 0 4px; }
+  .sizes figure { margin: 0; text-align: center; }
+  .sizes figcaption { font-size: 10px; color: var(--text-muted); margin-top: 6px; }
   .note {
-    margin-top: 32px; padding: 16px; border-left: 2px solid var(--accent);
+    margin-top: 28px; padding: 16px; border-left: 2px solid var(--accent);
     background: rgba(150, 90, 5, 0.06); border-radius: 0 8px 8px 0;
     font-size: 13px; color: var(--text-secondary);
   }
@@ -59,8 +57,9 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Perbandingan logo LockIn</h1>
-  <p class="lead">Dua varian, konteks header asli 32&nbsp;px dan ukuran besar 96&nbsp;px.</p>
+  <h1>Logo LockIn — varian warna</h1>
+  <p class="lead">Glyph kunci (bukan gembok). Dua pilihan warna, konteks header 32&nbsp;px,
+     besar 112&nbsp;px, dan skala kecil.</p>
 
   <div class="cols">
     <div class="card">
@@ -69,7 +68,7 @@
 
       <div class="header-demo">
         <span class="brand">
-          <img src="logo_brass.png" alt="Logo LockIn kuningan">
+          <img src="logo_brass_key.png" alt="Logo LockIn kuningan, kunci">
           <span class="brand-text">
             <strong>LockIn</strong>
             <small>Sewa loker kampus</small>
@@ -77,27 +76,22 @@
         </span>
       </div>
 
-      <div class="big"><img src="logo_brass.png" alt="Logo kuningan besar"></div>
+      <div class="big"><img src="logo_brass_key.png" alt="Logo kuningan besar"></div>
 
-      <div class="swatches">
-        <div style="flex:1">
-          <div class="sw" style="background:#965a05"></div>
-          <div class="sw-label">#965a05</div>
-        </div>
-        <div style="flex:1">
-          <div class="sw" style="background:#c0841b"></div>
-          <div class="sw-label">#c0841b</div>
-        </div>
+      <div class="sizes">
+        <figure><img src="logo_brass_key.png" width="32" height="32" alt=""><figcaption>32px</figcaption></figure>
+        <figure><img src="logo_brass_key.png" width="24" height="24" alt=""><figcaption>24px</figcaption></figure>
+        <figure><img src="logo_brass_key.png" width="16" height="16" alt=""><figcaption>16px</figcaption></figure>
       </div>
     </div>
 
     <div class="card">
       <h2>VARIAN B — BIRU</h2>
-      <p class="sub">Logo lama <code>#0284c7 &rarr; #01a3e4</code></p>
+      <p class="sub">Warna lama <code>#0284c7 &rarr; #01a3e4</code></p>
 
       <div class="header-demo">
         <span class="brand">
-          <img src="logo_blue.png" alt="Logo LockIn biru">
+          <img src="logo_blue_key.png" alt="Logo LockIn biru, kunci">
           <span class="brand-text">
             <strong>LockIn</strong>
             <small>Sewa loker kampus</small>
@@ -105,27 +99,21 @@
         </span>
       </div>
 
-      <div class="big"><img src="logo_blue.png" alt="Logo biru besar"></div>
+      <div class="big"><img src="logo_blue_key.png" alt="Logo biru besar"></div>
 
-      <div class="swatches">
-        <div style="flex:1">
-          <div class="sw" style="background:#0284c7"></div>
-          <div class="sw-label">#0284c7</div>
-        </div>
-        <div style="flex:1">
-          <div class="sw" style="background:#01a3e4"></div>
-          <div class="sw-label">#01a3e4</div>
-        </div>
+      <div class="sizes">
+        <figure><img src="logo_blue_key.png" width="32" height="32" alt=""><figcaption>32px</figcaption></figure>
+        <figure><img src="logo_blue_key.png" width="24" height="24" alt=""><figcaption>24px</figcaption></figure>
+        <figure><img src="logo_blue_key.png" width="16" height="16" alt=""><figcaption>16px</figcaption></figure>
       </div>
     </div>
   </div>
 
   <div class="note">
-    <strong>Catatan:</strong> varian B tetap memakai gradien dua warna, yang di panduan
-    desain termasuk tanda slop. Varian A memakai kuningan senada UI sekarang.
-    Setelah dipilih, jalankan
-    <code>copy public\assets\logo_&lt;varian&gt;.png public\assets\logo.png</code>
-    lalu perbarui referensi di <code>index.html</code> dan <code>admin.html</code>.
+    <strong>Catatan:</strong> gigi kunci mulai melebur di 16&nbsp;px (fitur di bawah 1&nbsp;px).
+    Favicon sebaiknya versi disederhanakan, bukan hasil perkecil.
+    Setelah warna dipilih:
+    <code>cp public/assets/logo_&lt;warna&gt;_key.png public/assets/logo_key.png</code>
   </div>
 </div>
 </body>

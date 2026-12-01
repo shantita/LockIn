@@ -35,6 +35,9 @@ PALETTES = {
              "hex1": "#0284c7", "hex2": "#01a3e4"},
 }
 _P = PALETTES.get(_VARIANT, PALETTES["brass"])
+
+# Glyph dipilih lewat env LOGO_GLYPH: "key" (default) atau "padlock"
+_GLYPH = os.environ.get("LOGO_GLYPH", "key").lower()
 PRIMARY = _P["primary"]
 ACCENT = _P["accent"]
 WHITE = (0xFF, 0xFF, 0xFF)
@@ -135,6 +138,53 @@ def keyhole_mask(size: int) -> Image.Image:
     return m
 
 
+def key_mask(size: int) -> Image.Image:
+    """Siluet kunci horizontal: kepala bulat + batang + gigi bertingkat di kanan."""
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+
+    cx = 0.255 * size          # pusat kepala (dikecilkan & digeser kiri)
+    cy = 0.500 * size
+    r_head = 0.132 * size
+    thick = 0.104 * size       # tebal batang
+    x_end = 0.885 * size
+
+    # kepala
+    d.ellipse([cx - r_head, cy - r_head, cx + r_head, cy + r_head], fill=255)
+
+    # batang
+    d.rounded_rectangle(
+        [cx, cy - thick / 2, x_end, cy + thick / 2],
+        radius=thick * 0.30, fill=255,
+    )
+
+    # gigi bertingkat: dua takik turun, yang kanan lebih panjang
+    tooth_w = 0.072 * size
+    for x0, h in ((0.630 * size, 0.150 * size), (0.735 * size, 0.205 * size)):
+        d.rounded_rectangle(
+            [x0, cy + thick * 0.30, x0 + tooth_w, cy + thick * 0.30 + h],
+            radius=tooth_w * 0.20, fill=255,
+        )
+
+    # step kecil naik di ujung batang (membedakan dari sendok)
+    d.rounded_rectangle(
+        [x_end - 0.058 * size, cy - thick * 0.30 - 0.072 * size, x_end, cy],
+        radius=tooth_w * 0.20, fill=255,
+    )
+    return m
+
+
+def key_bow_mask(size: int) -> Image.Image:
+    """Lubang di kepala kunci (cutout) — cincin tetap tebal di ukuran kecil."""
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    cx = 0.255 * size
+    cy = 0.500 * size
+    r = 0.045 * size
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    return m
+
+
 def build_logo() -> Image.Image:
     canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 
@@ -144,10 +194,12 @@ def build_logo() -> Image.Image:
     badge.putalpha(rounded_mask(S, radius))
     canvas.alpha_composite(badge)
 
-    # 2) Mask gembok dikurangi lubang kunci -> gradien tembus di lubang
-    lock = padlock_mask(S)
-    hole = keyhole_mask(S)
-    glyph = ImageChops.subtract(lock, hole)
+    # 2) Siluet glyph dikurangi cutout -> gradien tembus di lubang
+    if _GLYPH == "key":
+        body, hole = key_mask(S), key_bow_mask(S)
+    else:
+        body, hole = padlock_mask(S), keyhole_mask(S)
+    glyph = ImageChops.subtract(body, hole)
 
     # 3) Tempel siluet putih memakai mask hasil pengurangan
     white = Image.new("RGBA", (S, S), WHITE + (255,))
@@ -165,9 +217,12 @@ SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img
     </linearGradient>
     <mask id="m">
       <rect width="256" height="256" fill="#000"/>
-      <path fill="#fff" d="M109.1 91.6a19 19 0 0 1 37.8 0v25.1h-37.8z"/>
-      <path fill="#fff" d="M96.4 118.3h63.2a19.2 19.2 0 0 1 19.2 19.2v47.3a19.2 19.2 0 0 1-19.2 19.2H96.4a19.2 19.2 0 0 1-19.2-19.2v-47.3a19.2 19.2 0 0 1 19.2-19.2z"/>
-      <path fill="#000" d="M128 137.2a12 12 0 0 1 6.2 22.3l2.6 13.9h-17.6l2.6-13.9a12 12 0 0 1 6.2-22.3z"/>
+      <circle cx="65.3" cy="128" r="33.8"/>
+      <rect x="65.3" y="114.7" width="161.3" height="26.6" rx="8"/>
+      <rect x="161.3" y="136" width="18.4" height="38.4" rx="3.7"/>
+      <rect x="188.2" y="136" width="18.4" height="52.5" rx="3.7"/>
+      <rect x="211.7" y="120" width="14.9" height="8" rx="2.5"/>
+      <circle cx="65.3" cy="128" r="11.5" fill="#000"/>
     </mask>
   </defs>
   <rect width="256" height="256" rx="60" fill="url(#g)" mask="url(#m)" />
@@ -184,17 +239,18 @@ def main() -> None:
     master = build_logo()
 
     logo = master.resize((256, 256), Image.LANCZOS)
-    logo.save(ASSETS / f"logo_{_VARIANT}.png", optimize=True)
+    logo.save(ASSETS / f"logo_{_VARIANT}_{_GLYPH}.png", optimize=True)
 
     favicon = master.resize((64, 64), Image.LANCZOS)
-    favicon.save(ASSETS / f"favicon_{_VARIANT}.png", optimize=True)
+    favicon.save(ASSETS / f"favicon_{_VARIANT}_{_GLYPH}.png", optimize=True)
 
-    (ASSETS / f"logo_{_VARIANT}.svg").write_text(
+    (ASSETS / f"logo_{_VARIANT}_{_GLYPH}.svg").write_text(
         SVG.format(h1=_P["hex1"], h2=_P["hex2"]), encoding="utf-8")
 
-    print(f"logo_{_VARIANT}.png    {logo.size}  {(ASSETS / f'logo_{_VARIANT}.png').stat().st_size} bytes")
-    print(f"favicon_{_VARIANT}.png {favicon.size}  {(ASSETS / f'favicon_{_VARIANT}.png').stat().st_size} bytes")
-    print(f"logo_{_VARIANT}.svg    {(ASSETS / f'logo_{_VARIANT}.svg').stat().st_size} bytes")
+    stem = f"{_VARIANT}_{_GLYPH}"
+    print(f"logo_{stem}.png    {logo.size}  {(ASSETS / f'logo_{stem}.png').stat().st_size} bytes")
+    print(f"favicon_{stem}.png {favicon.size}  {(ASSETS / f'favicon_{stem}.png').stat().st_size} bytes")
+    print(f"logo_{stem}.svg    {(ASSETS / f'logo_{stem}.svg').stat().st_size} bytes")
 
 
 if __name__ == "__main__":

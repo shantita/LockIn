@@ -6,9 +6,11 @@
     </linearGradient>
     <mask id="m">
       <rect width="256" height="256" fill="#000"/>
-      <path fill="#fff" d="M109.1 91.6a19 19 0 0 1 37.8 0v25.1h-37.8z"/>
-      <path fill="#fff" d="M96.4 118.3h63.2a19.2 19.2 0 0 1 19.2 19.2v47.3a19.2 19.2 0 0 1-19.2 19.2H96.4a19.2 19.2 0 0 1-19.2-19.2v-47.3a19.2 19.2 0 0 1 19.2-19.2z"/>
-      <path fill="#000" d="M128 137.2a12 12 0 0 1 6.2 22.3l2.6 13.9h-17.6l2.6-13.9a12 12 0 0 1 6.2-22.3z"/>
+      <circle cx="80.6" cy="128" r="41"/>
+      <rect x="80.6" y="115.2" width="139.6" height="25.6" rx="9"/>
+      <rect x="169" y="128" width="20.5" height="34.6" rx="4.5"/>
+      <rect x="193.3" y="128" width="20.5" height="34.6" rx="4.5"/>
+      <circle cx="80.6" cy="128" r="14.8" fill="#000"/>
     </mask>
   </defs>
   <rect width="256" height="256" rx="60" fill="url(#g)" mask="url(#m)" />
