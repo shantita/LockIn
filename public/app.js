@@ -154,12 +154,16 @@
     const rentalsGuest = document.getElementById("rentals-guest");
     const rentalsContainer = document.getElementById("rentals-container");
     const btnRefreshRentals = document.getElementById("btn-refresh-rentals");
+    const btnAdminPanel = document.getElementById("btn-admin-panel");
 
     if (state.user) {
       guestActions.classList.add("hidden");
       userActions.classList.remove("hidden");
       nameEl.textContent = state.user.nama || "Pengguna";
       nimEl.textContent = state.user.nim_nis || state.user.email || "";
+      if (btnAdminPanel) {
+        btnAdminPanel.classList.toggle("hidden", state.user.role !== "admin");
+      }
       rentAuthHint.classList.add("hidden");
       rentalsGuest.classList.add("hidden");
       rentalsContainer.classList.remove("hidden");
@@ -169,6 +173,9 @@
       userActions.classList.add("hidden");
       nameEl.textContent = "-";
       nimEl.textContent = "-";
+      if (btnAdminPanel) {
+        btnAdminPanel.classList.add("hidden");
+      }
       rentAuthHint.classList.remove("hidden");
       rentalsGuest.classList.remove("hidden");
       rentalsContainer.classList.add("hidden");
