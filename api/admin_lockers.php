@@ -193,7 +193,7 @@ if ($action === 'create') {
 }
 
 if ($action === 'update') {
-    $lockerId = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+    $lockerId = filter_var($input['id'] ?? query_param('id'), FILTER_VALIDATE_INT);
     if ($lockerId === false || $lockerId <= 0) {
         json_response(false, 'id loker tidak valid.', null, 422);
     }
@@ -238,7 +238,7 @@ if ($action === 'update') {
 }
 
 if ($action === 'delete') {
-    $lockerId = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+    $lockerId = filter_var($input['id'] ?? query_param('id'), FILTER_VALIDATE_INT);
     if ($lockerId === false || $lockerId <= 0) {
         json_response(false, 'id loker tidak valid.', null, 422);
     }
@@ -281,7 +281,7 @@ if ($action === 'delete') {
 }
 
 if ($action === 'release') {
-    $lockerId = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+    $lockerId = filter_var($input['id'] ?? query_param('id'), FILTER_VALIDATE_INT);
     if ($lockerId === false || $lockerId <= 0) {
         json_response(false, 'id loker tidak valid.', null, 422);
     }
@@ -346,6 +346,89 @@ if ($action === 'release') {
             $pdo->rollBack();
         }
         json_response(false, 'Gagal mengosongkan loker.', null, 500);
+    }
+}
+
+if ($action === 'bulk_create') {
+    $items = $input['items'] ?? null;
+
+    if (!is_array($items) || empty($items)) {
+        json_response(false, 'items harus berupa array berisi minimal satu loker.', null, 422);
+    }
+    if (count($items) > 100) {
+        json_response(false, 'Maksimal 100 loker per sekali tambah.', null, 422);
+    }
+
+    // Validasi seluruh item dulu — tolak semua bila ada satu yang salah.
+    $validated = [];
+    $seen = [];
+    foreach ($items as $idx => $item) {
+        if (!is_array($item)) {
+            json_response(false, "Item #{$idx} bukan objek loker.", null, 422);
+        }
+        [$data, $errors] = parse_locker_input($item, true);
+        if (!empty($errors)) {
+            json_response(false, "Item #{$idx}: " . implode(' ', $errors), null, 422);
+        }
+        $key = $data['location_id'] . '|' . $data['nomor_loker'];
+        if (isset($seen[$key])) {
+            json_response(false, "Nomor loker {$data['nomor_loker']} muncul lebih dari sekali.", null, 422);
+        }
+        $seen[$key] = true;
+        $validated[] = $data;
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $locIds = array_values(array_unique(array_column($validated, 'location_id')));
+        $ph = implode(',', array_fill(0, count($locIds), '?'));
+        $locStmt = $pdo->prepare("SELECT id FROM locations WHERE id IN ({$ph})");
+        $locStmt->execute($locIds);
+        $foundLocs = array_map('intval', array_column($locStmt->fetchAll(), 'id'));
+
+        $missing = array_diff($locIds, $foundLocs);
+        if (!empty($missing)) {
+            $pdo->rollBack();
+            json_response(false, 'Zona lokasi tidak ditemukan: ' . implode(', ', $missing), null, 404);
+        }
+
+        $insert = $pdo->prepare(
+            "INSERT INTO lockers (location_id, nomor_loker, ukuran, tarif_harian, tarif_mingguan, status)
+             VALUES (?, ?, ?, ?, ?, 'kosong')"
+        );
+
+        $createdIds = [];
+        foreach ($validated as $d) {
+            $insert->execute([
+                $d['location_id'],
+                $d['nomor_loker'],
+                $d['ukuran'],
+                $d['tarif_harian'],
+                $d['tarif_mingguan'],
+            ]);
+            $createdIds[] = (int) $pdo->lastInsertId();
+        }
+
+        $pdo->commit();
+
+        json_response(true, count($createdIds) . ' loker berhasil ditambahkan.', [
+            'created' => count($createdIds),
+            'ids' => $createdIds,
+        ], 201);
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($e->getCode() === '23000') {
+            json_response(false, 'Ada nomor loker yang sudah dipakai di zona tersebut. Tidak ada yang ditambahkan.', null, 409);
+        }
+        json_response(false, 'Gagal menambahkan loker massal.', null, 500);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        json_response(false, 'Gagal menambahkan loker massal.', null, 500);
     }
 }
 

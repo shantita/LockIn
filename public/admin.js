@@ -6,11 +6,15 @@
   const state = {
     admin: null,
     pending: [],
+    active: [],
     all: [],
+    users: [],
     stats: null,
     lockers: [],
     zones: [],
     rejectTargetId: null,
+    extendTargetId: null,
+    releaseTargetId: null,
     lockerEditId: null,
   };
 
@@ -56,6 +60,13 @@
     return hm ? `${dateLabel}, ${hm}` : dateLabel;
   }
 
+  function todayISO() {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${mm}-${dd}`;
+  }
+
   function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     const toast = document.createElement("div");
@@ -77,6 +88,13 @@
     const inputEl = document.getElementById(id);
     if (errEl) errEl.textContent = "";
     if (inputEl) inputEl.classList.remove("invalid");
+  }
+
+  function clearFormErrors(prefix) {
+    document.querySelectorAll(`[id^="err-${prefix}"]`).forEach((el) => {
+      el.textContent = "";
+    });
+    document.querySelectorAll(`.invalid`).forEach((el) => el.classList.remove("invalid"));
   }
 
   async function apiFetch(path, options = {}) {
@@ -101,6 +119,16 @@
     }
 
     return payload;
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.remove("hidden");
+    document.body.classList.add("modal-open");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add("hidden");
+    document.body.classList.remove("modal-open");
   }
 
   // ---------- Views ----------
@@ -132,10 +160,8 @@
     const cards = [
       { label: "Menunggu Approval", value: s.pending, cls: "stat-pending" },
       { label: "Sewa Aktif", value: s.aktif, cls: "stat-active" },
-      { label: "Selesai", value: s.selesai, cls: "stat-done" },
-      { label: "Ditolak", value: s.ditolak, cls: "stat-rejected" },
+      { label: "Jatuh Tempo", value: s.overdue, cls: s.overdue > 0 ? "stat-rejected" : "" },
       { label: "Loker Kosong", value: s.locker_kosong, cls: "" },
-      { label: "Loker Dipesan", value: s.locker_dipesan, cls: "stat-pending" },
       { label: "Loker Terisi", value: s.locker_terisi, cls: "" },
       { label: "Total Pendapatan", value: formatRupiah(s.pendapatan), cls: "" },
     ];
@@ -151,6 +177,8 @@
       .join("");
   }
 
+  // ---------- 1. Pending ----------
+
   function renderPending() {
     const tbody = document.getElementById("pending-tbody");
     const wrap = document.getElementById("pending-table-wrap");
@@ -158,126 +186,172 @@
     const caption = document.getElementById("pending-caption");
 
     if (!state.pending.length) {
-      tbody.innerHTML = "";
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
-      caption.textContent = "Tidak ada pengajuan yang menunggu.";
+      caption.textContent = "Tidak ada pengajuan yang menunggu persetujuan.";
+      tbody.innerHTML = "";
       return;
     }
 
-    wrap.classList.remove("hidden");
     empty.classList.add("hidden");
-    caption.textContent = `${state.pending.length} pengajuan menunggu keputusan.`;
+    wrap.classList.remove("hidden");
+    caption.textContent = `${state.pending.length} pengajuan menunggu keputusan Anda.`;
 
     tbody.innerHTML = state.pending
-      .map((r) => {
-        const unit = String(r.paket).toLowerCase() === "mingguan" ? "minggu" : "hari";
-        return `
-          <tr>
-            <td data-label="Pemohon">
-              <strong>${escapeHtml(r.nama_user)}</strong><br>
-              <small class="text-muted">${escapeHtml(r.nim_user)} &middot; ${escapeHtml(r.email_user)}</small>
-            </td>
-            <td data-label="Loker">
-              <strong>${escapeHtml(r.nomor_loker)}</strong><br>
-              <small class="text-muted">${escapeHtml(r.ukuran)}</small>
-            </td>
-            <td data-label="Zona">${escapeHtml(r.nama_zona)}</td>
-            <td data-label="Paket & Durasi">${escapeHtml(r.paket)} (${escapeHtml(r.jumlah_durasi)} ${unit})</td>
-            <td data-label="Periode">
-              ${formatDateID(r.tanggal_mulai)} &ndash; ${formatDateID(r.tanggal_selesai)}
-            </td>
-            <td data-label="Total Biaya"><strong>${formatRupiah(r.total_biaya)}</strong></td>
-            <td data-label="Diajukan">${formatDateTimeID(r.created_at)}</td>
-            <td data-label="Aksi">
-              <div class="row-actions">
-                <button type="button" class="btn btn-primary btn-sm btn-approve" data-rental-id="${escapeHtml(r.id)}">
-                  Setujui
-                </button>
-                <button type="button" class="btn btn-danger btn-sm btn-reject" data-rental-id="${escapeHtml(r.id)}">
-                  Tolak
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
+      .map(
+        (r) => `
+      <tr data-id="${r.id}">
+        <td>
+          <strong>${escapeHtml(r.nama_user)}</strong>
+          <small class="cell-sub">${escapeHtml(r.nim_user || "-")}</small>
+        </td>
+        <td><strong>${escapeHtml(r.nomor_loker)}</strong><small class="cell-sub">${escapeHtml(r.ukuran)}</small></td>
+        <td>${escapeHtml(r.nama_zona)}</td>
+        <td>${escapeHtml(r.paket)} &times; ${escapeHtml(r.jumlah_durasi)}</td>
+        <td>
+          ${formatDateID(r.tanggal_mulai)}
+          <small class="cell-sub">s.d. ${formatDateID(r.tanggal_selesai)}</small>
+        </td>
+        <td>${formatRupiah(r.total_biaya)}</td>
+        <td>${formatDateTimeID(r.created_at)}</td>
+        <td class="row-actions">
+          <button type="button" class="btn btn-primary btn-xs" data-action="approve" data-id="${r.id}">Setujui</button>
+          <button type="button" class="btn btn-danger btn-xs" data-action="reject" data-id="${r.id}">Tolak</button>
+        </td>
+      </tr>`
+      )
       .join("");
   }
 
-  function renderAll() {
-    const tbody = document.getElementById("all-tbody");
-    const wrap = document.getElementById("all-table-wrap");
-    const empty = document.getElementById("all-empty");
+  // ---------- 2. Active ----------
 
-    if (!state.all.length) {
-      tbody.innerHTML = "";
+  function renderActive() {
+    const tbody = document.getElementById("active-tbody");
+    const wrap = document.getElementById("active-table-wrap");
+    const empty = document.getElementById("active-empty");
+    const caption = document.getElementById("active-caption");
+
+    if (!state.active.length) {
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
+      caption.textContent = "Belum ada sewa aktif.";
+      tbody.innerHTML = "";
       return;
     }
 
-    wrap.classList.remove("hidden");
     empty.classList.add("hidden");
+    wrap.classList.remove("hidden");
 
-    const badgeMap = {
-      menunggu: ["Menunggu", "badge-pending"],
-      aktif: ["Aktif", "badge-active"],
-      ditolak: ["Ditolak", "badge-rejected"],
-      selesai: ["Selesai", "badge-done"],
-    };
+    const overdueCount = state.active.filter((r) => r.is_overdue).length;
+    caption.textContent = overdueCount
+      ? `${state.active.length} sewa aktif — ${overdueCount} sudah jatuh tempo dan perlu ditindaklanjuti.`
+      : `${state.active.length} sewa aktif, semua masih dalam masa sewa.`;
 
-    tbody.innerHTML = state.all
+    tbody.innerHTML = state.active
       .map((r) => {
-        const st = String(r.status || "").toLowerCase();
-        const [label, cls] = badgeMap[st] || [st, "badge-occupied"];
-        const overdue = Boolean(r.is_overdue) && Number(r.is_overdue) !== 0;
-        const adminInfo = r.nama_admin ? escapeHtml(r.nama_admin) : '<span class="text-muted">-</span>';
+        const overdue = r.is_overdue;
+        const sisaCell = overdue
+          ? `<span class="badge badge-overdue">Terlambat ${r.hari_terlambat} hari</span>`
+          : `<span class="badge badge-ok">Sisa ${r.sisa_hari} hari</span>`;
 
         return `
-          <tr class="${overdue ? "row-overdue" : ""}">
-            <td data-label="Pemohon">
-              <strong>${escapeHtml(r.nama_user)}</strong><br>
-              <small class="text-muted">${escapeHtml(r.nim_user)}</small>
-            </td>
-            <td data-label="Loker">${escapeHtml(r.nomor_loker)}<br>
-              <small class="text-muted">${escapeHtml(r.nama_zona)}</small>
-            </td>
-            <td data-label="Paket">${escapeHtml(r.paket)}</td>
-            <td data-label="Periode">
-              ${formatDateID(r.tanggal_mulai)} &ndash; ${formatDateID(r.tanggal_selesai)}
-            </td>
-            <td data-label="Total Biaya">${formatRupiah(r.total_biaya)}</td>
-            <td data-label="Status">
-              <div class="status-stack">
-                <span class="badge ${cls}">${label}</span>
-                ${overdue ? '<span class="badge badge-overdue">OVERDUE</span>' : ""}
-                ${st === "ditolak" && r.alasan_penolakan
-                  ? `<small class="text-muted returned-at">${escapeHtml(r.alasan_penolakan)}</small>`
-                  : ""}
-              </div>
-            </td>
-            <td data-label="Diproses Oleh">${adminInfo}</td>
-          </tr>
-        `;
+      <tr data-id="${r.id}" class="${overdue ? "overdue-row" : ""}">
+        <td>
+          <strong>${escapeHtml(r.nama_user)}</strong>
+          <small class="cell-sub">${escapeHtml(r.nim_user || "-")}</small>
+        </td>
+        <td class="contact-cell">
+          <a href="mailto:${escapeHtml(r.email_user)}">${escapeHtml(r.email_user)}</a>
+        </td>
+        <td><strong>${escapeHtml(r.nomor_loker)}</strong><small class="cell-sub">${escapeHtml(r.nama_zona)}</small></td>
+        <td>
+          ${formatDateID(r.tanggal_mulai)}
+          <small class="cell-sub">s.d. ${formatDateID(r.tanggal_selesai)}</small>
+        </td>
+        <td>${sisaCell}</td>
+        <td>${formatRupiah(r.total_biaya)}</td>
+        <td class="row-actions">
+          <button type="button" class="btn btn-outline btn-xs" data-action="extend" data-id="${r.id}">Perpanjang</button>
+          <button type="button" class="btn btn-danger btn-xs" data-action="release" data-id="${r.id}">Kosongkan</button>
+        </td>
+      </tr>`;
       })
       .join("");
   }
 
-  // ---------- Kelola Loker ----------
+  // ---------- 3. Manual rental ----------
 
-  function populateZoneFilter() {
-    const sel = document.getElementById("filter-locker-zone");
-    const current = sel.value;
-    sel.innerHTML =
-      `<option value="">Semua Zona</option>` +
-      state.zones
-        .map((z) => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.nama_zona)}</option>`)
+  function populateManualForm() {
+    const userSel = document.getElementById("manual-user");
+    const lockerSel = document.getElementById("manual-locker");
+
+    userSel.innerHTML =
+      '<option value="">— Pilih user —</option>' +
+      state.users
+        .map((u) => `<option value="${u.id}">${escapeHtml(u.nama)} — ${escapeHtml(u.email)}</option>`)
         .join("");
-    sel.value = current;
+
+    const kosong = state.lockers.filter((l) => l.status === "kosong");
+    lockerSel.innerHTML = kosong.length
+      ? '<option value="">— Pilih loker kosong —</option>' +
+        kosong
+          .map(
+            (l) =>
+              `<option value="${l.id}">${escapeHtml(l.nomor_loker)} — ${escapeHtml(l.nama_zona)} (${escapeHtml(l.ukuran)})</option>`
+          )
+          .join("")
+      : '<option value="">Tidak ada loker kosong</option>';
+
+    const tanggal = document.getElementById("manual-tanggal");
+    if (!tanggal.value) tanggal.value = todayISO();
+
+    updateManualEstimate();
   }
 
-  function renderLockers() {
+  function updateManualEstimate() {
+    const el = document.getElementById("manual-estimate");
+    const lockerId = Number(document.getElementById("manual-locker").value);
+    const paket = document.getElementById("manual-paket").value;
+    const durasi = Number(document.getElementById("manual-durasi").value) || 0;
+    const locker = state.lockers.find((l) => l.id === lockerId);
+
+    if (!locker || durasi < 1) {
+      el.textContent = "Pilih loker dan durasi untuk melihat estimasi.";
+      return;
+    }
+
+    const tarif = paket === "mingguan" ? Number(locker.tarif_mingguan) : Number(locker.tarif_harian);
+    const total = tarif * durasi;
+    const days = paket === "mingguan" ? durasi * 7 : durasi;
+    const mulai = document.getElementById("manual-tanggal").value || todayISO();
+    const selesai = new Date(mulai + "T00:00:00");
+    selesai.setDate(selesai.getDate() + days);
+
+    el.innerHTML = `Estimasi: <strong>${formatRupiah(total)}</strong> untuk ${durasi} ${paket} (${days} hari) — selesai ${formatDateID(
+      selesai.toISOString().slice(0, 10)
+    )}`;
+  }
+
+  // ---------- 4. Lockers ----------
+
+  function populateZoneFilter() {
+    const filter = document.getElementById("filter-locker-zone");
+    const current = filter.value;
+    filter.innerHTML =
+      '<option value="">Semua Zona</option>' +
+      state.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.nama_zona)}</option>`).join("");
+    filter.value = current;
+  }
+
+  function populateZoneSelects() {
+    const opts = state.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.nama_zona)}</option>`).join("");
+    ["locker-zona", "bulk-zona"].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel) sel.innerHTML = opts;
+    });
+  }
+
+  function renderLockersTable() {
     const tbody = document.getElementById("lockers-tbody");
     const wrap = document.getElementById("lockers-table-wrap");
     const empty = document.getElementById("lockers-empty");
@@ -288,533 +362,738 @@
       : state.lockers;
 
     if (!rows.length) {
-      tbody.innerHTML = "";
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
+      tbody.innerHTML = "";
+      updateBulkButtons();
       return;
     }
 
-    wrap.classList.remove("hidden");
     empty.classList.add("hidden");
+    wrap.classList.remove("hidden");
 
-    const statusMap = {
-      kosong: ["Kosong", "badge-available"],
-      dipesan: ["Dipesan", "badge-pending"],
-      terisi: ["Terisi", "badge-occupied"],
+    const statusBadge = {
+      kosong: "badge-ok",
+      dipesan: "badge-pending",
+      terisi: "badge-active",
     };
 
     tbody.innerHTML = rows
-      .map((l) => {
-        const st = String(l.status || "").toLowerCase();
-        const [label, cls] = statusMap[st] || [st, "badge-occupied"];
-        const penyewa = l.nama_penyewa
-          ? `<strong>${escapeHtml(l.nama_penyewa)}</strong><br><small class="text-muted">${escapeHtml(l.nim_penyewa || "")}</small>`
-          : '<span class="text-muted">&mdash;</span>';
-
-        const releaseBtn =
-          st === "kosong"
-            ? ""
-            : `<button type="button" class="btn btn-outline btn-sm btn-release-locker" data-locker-id="${escapeHtml(l.id)}">Kosongkan</button>`;
-
-        return `
-          <tr>
-            <td data-label="Pilih" class="col-check">
-              <input type="checkbox" class="check-locker" value="${escapeHtml(l.id)}"
-                     aria-label="Pilih loker ${escapeHtml(l.nomor_loker)}">
-            </td>
-            <td data-label="Loker"><strong>${escapeHtml(l.nomor_loker)}</strong></td>
-            <td data-label="Zona">${escapeHtml(l.nama_zona)}</td>
-            <td data-label="Ukuran">${escapeHtml(l.ukuran)}</td>
-            <td data-label="Tarif Harian">${formatRupiah(l.tarif_harian)}</td>
-            <td data-label="Tarif Mingguan">${formatRupiah(l.tarif_mingguan)}</td>
-            <td data-label="Status"><span class="badge ${cls}">${label}</span></td>
-            <td data-label="Penyewa">${penyewa}</td>
-            <td data-label="Aksi">
-              <div class="row-actions">
-                ${releaseBtn}
-                <button type="button" class="btn btn-outline btn-sm btn-edit-locker" data-locker-id="${escapeHtml(l.id)}">Ubah</button>
-                <button type="button" class="btn btn-danger btn-sm btn-delete-locker" data-locker-id="${escapeHtml(l.id)}">Hapus</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
+      .map(
+        (l) => `
+      <tr data-id="${l.id}">
+        <td class="col-check">
+          <input type="checkbox" class="row-check" data-id="${l.id}"
+                 ${l.status === "kosong" ? "disabled" : ""}
+                 aria-label="Pilih loker ${escapeHtml(l.nomor_loker)}">
+        </td>
+        <td><strong>${escapeHtml(l.nomor_loker)}</strong></td>
+        <td>${escapeHtml(l.nama_zona)}</td>
+        <td>${escapeHtml(l.ukuran)}</td>
+        <td>${formatRupiah(l.tarif_harian)}</td>
+        <td>${formatRupiah(l.tarif_mingguan)}</td>
+        <td><span class="badge ${statusBadge[l.status] || ""}">${escapeHtml(l.status)}</span></td>
+        <td>${l.nama_penyewa ? escapeHtml(l.nama_penyewa) : '<span class="text-muted">—</span>'}</td>
+        <td class="row-actions">
+          <button type="button" class="btn btn-outline btn-xs" data-action="edit-locker" data-id="${l.id}">Ubah</button>
+          ${
+            l.status !== "kosong"
+              ? `<button type="button" class="btn btn-danger btn-xs" data-action="release-locker" data-id="${l.id}">Kosongkan</button>`
+              : ""
+          }
+          <button type="button" class="btn btn-danger btn-xs" data-action="delete-locker" data-id="${l.id}">Hapus</button>
+        </td>
+      </tr>`
+      )
       .join("");
 
-    syncBulkSelection();
+    document.getElementById("check-all-lockers").checked = false;
+    updateBulkButtons();
   }
 
-  function getSelectedLockerIds() {
-    return Array.from(document.querySelectorAll(".check-locker:checked")).map((el) =>
-      Number(el.value)
-    );
-  }
+  // ---------- 5. History ----------
 
-  function syncBulkSelection() {
-    const ids = getSelectedLockerIds();
-    const count = ids.length;
-    const releaseBtn = document.getElementById("btn-bulk-release");
-    const deleteBtn = document.getElementById("btn-bulk-delete");
-    const counter = document.getElementById("bulk-count");
-    const checkAll = document.getElementById("check-all-lockers");
-    const boxes = Array.from(document.querySelectorAll(".check-locker"));
+  function renderAll() {
+    const tbody = document.getElementById("all-tbody");
+    const wrap = document.getElementById("all-table-wrap");
+    const empty = document.getElementById("all-empty");
 
-    if (counter) counter.textContent = String(count);
-    if (releaseBtn) releaseBtn.disabled = count === 0;
-    if (deleteBtn) deleteBtn.disabled = count === 0;
-
-    if (checkAll) {
-      checkAll.checked = boxes.length > 0 && count === boxes.length;
-      checkAll.indeterminate = count > 0 && count < boxes.length;
-    }
-  }
-
-  async function bulkRelease() {
-    const ids = getSelectedLockerIds();
-    if (!ids.length) return;
-
-    if (
-      !window.confirm(
-        `Kosongkan ${ids.length} loker terpilih? Sewa aktif akan ditandai selesai dan pengajuan menunggu akan ditolak.`
-      )
-    ) {
+    if (!state.all.length) {
+      wrap.classList.add("hidden");
+      empty.classList.remove("hidden");
+      tbody.innerHTML = "";
       return;
     }
 
-    try {
-      const payload = await apiFetch("admin_lockers.php?action=release_bulk", {
-        method: "POST",
-        body: JSON.stringify({ ids }),
-      });
-      await refreshAdminData();
-      showToast(payload.message || "Loker terpilih dikosongkan.", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  }
+    empty.classList.add("hidden");
+    wrap.classList.remove("hidden");
 
-  async function bulkDelete() {
-    const ids = getSelectedLockerIds();
-    if (!ids.length) return;
-
-    if (
-      !window.confirm(
-        `Hapus permanen ${ids.length} loker terpilih beserta riwayat sewanya? Tindakan ini tidak bisa dibatalkan.`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      const payload = await apiFetch("admin_lockers.php?action=delete_bulk", {
-        method: "POST",
-        body: JSON.stringify({ ids }),
-      });
-      await refreshAdminData();
-      showToast(payload.message || "Loker terpilih dihapus.", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  }
-
-  function fillZoneSelect() {
-    const sel = document.getElementById("locker-zona");
-    sel.innerHTML = state.zones
-      .map((z) => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.nama_zona)}</option>`)
-      .join("");
-  }
-
-  function openLockerModal(lockerId = null) {
-    fillZoneSelect();
-    ["locker-zona", "locker-nomor", "locker-ukuran", "locker-harian", "locker-mingguan"].forEach(
-      clearFieldError
-    );
-
-    const title = document.getElementById("modal-locker-title");
-
-    if (lockerId) {
-      const l = state.lockers.find((x) => String(x.id) === String(lockerId));
-      if (!l) return;
-      state.lockerEditId = l.id;
-      title.textContent = `Ubah Loker ${l.nomor_loker}`;
-      document.getElementById("locker-id").value = l.id;
-      document.getElementById("locker-zona").value = String(l.location_id);
-      document.getElementById("locker-nomor").value = l.nomor_loker;
-      document.getElementById("locker-ukuran").value = l.ukuran;
-      document.getElementById("locker-harian").value = l.tarif_harian;
-      document.getElementById("locker-mingguan").value = l.tarif_mingguan;
-    } else {
-      state.lockerEditId = null;
-      title.textContent = "Tambah Loker";
-      document.getElementById("locker-form").reset();
-      document.getElementById("locker-id").value = "";
-      document.getElementById("locker-ukuran").value = "Medium";
-    }
-
-    document.getElementById("modal-locker").classList.remove("hidden");
-  }
-
-  function closeLockerModal() {
-    document.getElementById("modal-locker").classList.add("hidden");
-    state.lockerEditId = null;
-  }
-
-  async function submitLockerForm(e) {
-    e.preventDefault();
-
-    const payload = {
-      location_id: Number(document.getElementById("locker-zona").value),
-      nomor_loker: document.getElementById("locker-nomor").value.trim(),
-      ukuran: document.getElementById("locker-ukuran").value,
-      tarif_harian: Number(document.getElementById("locker-harian").value),
-      tarif_mingguan: Number(document.getElementById("locker-mingguan").value),
+    const badgeMap = {
+      menunggu: "badge-pending",
+      aktif: "badge-active",
+      selesai: "badge-ok",
+      ditolak: "badge-rejected",
     };
 
-    const fields = [
-      "locker-zona",
-      "locker-nomor",
-      "locker-ukuran",
-      "locker-harian",
-      "locker-mingguan",
-    ];
-    fields.forEach(clearFieldError);
-
-    let valid = true;
-    if (!payload.location_id) {
-      setFieldError("locker-zona", "Pilih zona loker.");
-      valid = false;
-    }
-    if (!payload.nomor_loker) {
-      setFieldError("locker-nomor", "Nomor loker wajib diisi.");
-      valid = false;
-    }
-    if (!Number.isFinite(payload.tarif_harian) || payload.tarif_harian < 0) {
-      setFieldError("locker-harian", "Tarif harian harus angka >= 0.");
-      valid = false;
-    }
-    if (!Number.isFinite(payload.tarif_mingguan) || payload.tarif_mingguan < 0) {
-      setFieldError("locker-mingguan", "Tarif mingguan harus angka >= 0.");
-      valid = false;
-    }
-    if (!valid) return;
-
-    const isEdit = Boolean(state.lockerEditId);
-    if (isEdit) payload.id = state.lockerEditId;
-
-    try {
-      await apiFetch(`admin_lockers.php?action=${isEdit ? "update" : "create"}`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      closeLockerModal();
-      await refreshAdminData();
-      showToast(isEdit ? "Loker diperbarui." : "Loker baru ditambahkan.", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  }
-
-  async function releaseLocker(lockerId) {
-    const l = state.lockers.find((x) => String(x.id) === String(lockerId));
-    const label = l ? `${l.nomor_loker} (${l.nama_zona})` : `loker #${lockerId}`;
-    if (
-      !window.confirm(
-        `Kosongkan ${label}? Sewa aktif akan ditandai selesai dan loker muncul lagi di tampilan user.`
+    tbody.innerHTML = state.all
+      .map(
+        (r) => `
+      <tr>
+        <td><strong>${escapeHtml(r.nama_user)}</strong><small class="cell-sub">${escapeHtml(r.email_user)}</small></td>
+        <td>${escapeHtml(r.nomor_loker)}<small class="cell-sub">${escapeHtml(r.nama_zona)}</small></td>
+        <td>${escapeHtml(r.paket)} &times; ${escapeHtml(r.jumlah_durasi)}</td>
+        <td>
+          ${formatDateID(r.tanggal_mulai)}
+          <small class="cell-sub">s.d. ${formatDateID(r.tanggal_selesai)}</small>
+        </td>
+        <td>${formatRupiah(r.total_biaya)}</td>
+        <td><span class="badge ${badgeMap[r.status] || ""}">${escapeHtml(r.status)}</span></td>
+        <td>${r.nama_admin ? escapeHtml(r.nama_admin) : '<span class="text-muted">—</span>'}</td>
+      </tr>`
       )
-    ) {
-      return;
-    }
-
-    try {
-      const payload = await apiFetch("admin_lockers.php?action=release", {
-        method: "POST",
-        body: JSON.stringify({ id: Number(lockerId) }),
-      });
-      await refreshAdminData();
-      showToast(payload.message || "Loker dikosongkan.", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
+      .join("");
   }
 
-  async function deleteLocker(lockerId) {
-    const l = state.lockers.find((x) => String(x.id) === String(lockerId));
-    const label = l ? `${l.nomor_loker} (${l.nama_zona})` : `loker #${lockerId}`;
-    if (!window.confirm(`Hapus ${label} secara permanen? Riwayat sewa loker ini ikut terhapus.`)) {
-      return;
-    }
-
-    try {
-      await apiFetch("admin_lockers.php?action=delete", {
-        method: "POST",
-        body: JSON.stringify({ id: Number(lockerId) }),
-      });
-      await refreshAdminData();
-      showToast("Loker dihapus.", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  }
-
-  // ---------- Data ----------
+  // ---------- Data loading ----------
 
   async function refreshAdminData() {
-    const [pending, all, stats, lockers, zones] = await Promise.all([
+    const [pending, active, all, stats, users, lockers, zones] = await Promise.all([
       apiFetch("admin.php?action=pending"),
+      apiFetch("admin.php?action=active"),
       apiFetch("admin.php?action=all"),
       apiFetch("admin.php?action=stats"),
+      apiFetch("admin.php?action=users"),
       apiFetch("admin_lockers.php?action=list"),
-      apiFetch("admin_lockers.php?action=locations"),
+      apiFetch("locations.php"),
     ]);
 
     state.pending = pending.data || [];
+    state.active = active.data || [];
     state.all = all.data || [];
     state.stats = stats.data || null;
-    state.lockers = lockers.data || [];
+    state.users = users.data || [];
+    state.lockers = (lockers.data || []).map((l) => ({
+      ...l,
+      id: Number(l.id),
+      location_id: Number(l.location_id),
+      tarif_harian: Number(l.tarif_harian),
+      tarif_mingguan: Number(l.tarif_mingguan),
+    }));
     state.zones = zones.data || [];
 
     renderStats();
     renderPending();
+    renderActive();
     renderAll();
     populateZoneFilter();
-    renderLockers();
+    populateZoneSelects();
+    populateManualForm();
+    renderLockersTable();
   }
 
-  async function loadMe() {
+  // ---------- Actions: approve / reject ----------
+
+  async function approveRental(id) {
     try {
-      const payload = await apiFetch("auth.php?action=me");
-      const data = payload.data;
-      const user = data && (data.id ? data : data.user) ? (data.id ? data : data.user) : null;
-
-      if (user && String(user.role || "") === "admin") {
-        state.admin = user;
-        showPanel();
-        await refreshAdminData();
-        return;
-      }
-
-      state.admin = null;
-      showLogin();
-
-      if (user) {
-        const notice = document.getElementById("admin-login-notice");
-        notice.textContent = "Akun ini bukan administrator. Silakan login dengan akun admin.";
-        notice.classList.remove("hidden");
-      }
-    } catch {
-      state.admin = null;
-      showLogin();
-    }
-  }
-
-  // ---------- Actions ----------
-
-  async function handleApprove(rentalId) {
-    const item = state.pending.find((r) => String(r.id) === String(rentalId));
-    const label = item ? `${item.nomor_loker} oleh ${item.nama_user}` : "pengajuan ini";
-    if (!window.confirm(`Setujui pengajuan ${label}? Loker akan berstatus terisi.`)) return;
-
-    try {
-      await apiFetch("admin.php?action=approve", {
+      const res = await apiFetch("admin.php?action=approve", {
         method: "POST",
-        body: JSON.stringify({ id: Number(rentalId) }),
+        body: JSON.stringify({ id }),
       });
+      showToast(res.message || "Pengajuan disetujui.", "success");
       await refreshAdminData();
-      showToast("Pengajuan disetujui. Loker kini aktif disewa.", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
   }
 
-  function openRejectModal(rentalId) {
-    const item = state.pending.find((r) => String(r.id) === String(rentalId));
-    state.rejectTargetId = Number(rentalId);
-
-    document.getElementById("reject-target-info").textContent = item
-      ? `${item.nomor_loker} — ${item.nama_user} (${item.nama_zona})`
-      : `Pengajuan #${rentalId}`;
+  function openRejectModal(id) {
+    const r = state.pending.find((x) => x.id === id);
+    state.rejectTargetId = id;
+    document.getElementById("reject-target-info").textContent = r
+      ? `${r.nama_user} — loker ${r.nomor_loker} (${r.nama_zona})`
+      : "-";
     document.getElementById("reject-alasan").value = "";
-    clearFieldError("reject-alasan");
-
-    document.getElementById("modal-reject").classList.remove("hidden");
-  }
-
-  function closeRejectModal() {
-    document.getElementById("modal-reject").classList.add("hidden");
-    state.rejectTargetId = null;
+    clearFormErrors("reject");
+    openModal("modal-reject");
+    document.getElementById("reject-alasan").focus();
   }
 
   async function submitReject(e) {
     e.preventDefault();
-    if (!state.rejectTargetId) return;
+    clearFormErrors("reject");
 
-    const alasanEl = document.getElementById("reject-alasan");
-    const alasan = alasanEl.value.trim();
-
+    const alasan = document.getElementById("reject-alasan").value.trim();
     if (alasan.length > 255) {
       setFieldError("reject-alasan", "Alasan maksimal 255 karakter.");
       return;
     }
 
     try {
-      await apiFetch("admin.php?action=reject", {
+      const res = await apiFetch("admin.php?action=reject", {
         method: "POST",
         body: JSON.stringify({ id: state.rejectTargetId, alasan }),
       });
-      closeRejectModal();
+      closeModal("modal-reject");
+      showToast(res.message || "Pengajuan ditolak.", "success");
       await refreshAdminData();
-      showToast("Pengajuan ditolak. Loker dikembalikan ke status kosong.", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
   }
 
-  async function handleLogin(e) {
+  // ---------- Actions: extend ----------
+
+  function openExtendModal(id) {
+    const r = state.active.find((x) => x.id === id);
+    if (!r) return;
+
+    state.extendTargetId = id;
+    document.getElementById("extend-target-info").textContent =
+      `${r.nama_user} — loker ${r.nomor_loker}. Saat ini s.d. ${formatDateID(r.tanggal_selesai)}.`;
+    document.getElementById("extend-durasi").value = 1;
+    clearFormErrors("extend");
+    updateExtendPreview();
+    openModal("modal-extend");
+  }
+
+  function updateExtendPreview() {
+    const el = document.getElementById("extend-preview");
+    const r = state.active.find((x) => x.id === state.extendTargetId);
+    const tambah = Number(document.getElementById("extend-durasi").value) || 0;
+
+    if (!r || tambah < 1) {
+      el.textContent = "-";
+      return;
+    }
+
+    const days = r.paket === "mingguan" ? tambah * 7 : tambah;
+    const selesai = new Date(String(r.tanggal_selesai).slice(0, 10) + "T00:00:00");
+    selesai.setDate(selesai.getDate() + days);
+    el.innerHTML = `Tanggal selesai baru: <strong>${formatDateID(selesai.toISOString().slice(0, 10))}</strong> (+${days} hari)`;
+  }
+
+  async function submitExtend(e) {
     e.preventDefault();
+    clearFormErrors("extend");
+
+    const tambah = Number(document.getElementById("extend-durasi").value);
+    if (!Number.isInteger(tambah) || tambah < 1 || tambah > 365) {
+      setFieldError("extend-durasi", "Tambah durasi harus 1 sampai 365.");
+      return;
+    }
+
+    try {
+      const res = await apiFetch("admin.php?action=extend", {
+        method: "POST",
+        body: JSON.stringify({ id: state.extendTargetId, tambah_durasi: tambah }),
+      });
+      closeModal("modal-extend");
+      showToast(res.message || "Sewa diperpanjang.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Actions: release (kosongkan manual) ----------
+
+  function openReleaseModal(id) {
+    const r = state.active.find((x) => x.id === id);
+    if (!r) return;
+
+    state.releaseTargetId = id;
+    document.getElementById("release-target-info").textContent =
+      `${r.nama_user} — loker ${r.nomor_loker} (${r.nama_zona}). Sewa s.d. ${formatDateID(r.tanggal_selesai)}.`;
+    document.getElementById("release-alasan").value = "";
+    clearFormErrors("release");
+
+    const warn = document.getElementById("release-warning");
+    warn.className = r.is_overdue ? "form-notice" : "form-notice form-notice-warn";
+    warn.innerHTML = r.is_overdue
+      ? `Sewa sudah terlambat <strong>${r.hari_terlambat} hari</strong>. Pastikan Anda sudah menghubungi
+         <strong>${escapeHtml(r.email_user)}</strong> untuk menanyakan perpanjangan sebelum mengosongkan.`
+      : `Sewa <strong>masih berjalan</strong>. Mengosongkan sekarang akan mengakhiri sewa lebih awal.
+         Hubungi <strong>${escapeHtml(r.email_user)}</strong> terlebih dahulu.`;
+
+    openModal("modal-release");
+  }
+
+  async function submitRelease(e) {
+    e.preventDefault();
+    clearFormErrors("release");
+
+    const alasan = document.getElementById("release-alasan").value.trim();
+    if (alasan.length > 255) {
+      setFieldError("release-alasan", "Catatan maksimal 255 karakter.");
+      return;
+    }
+
+    try {
+      const res = await apiFetch("admin.php?action=return", {
+        method: "POST",
+        body: JSON.stringify({ id: state.releaseTargetId, alasan }),
+      });
+      closeModal("modal-release");
+      showToast(res.message || "Loker dikosongkan.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Actions: manual rental ----------
+
+  async function submitManualRental(e) {
+    e.preventDefault();
+    clearFormErrors("manual");
+
+    const userId = Number(document.getElementById("manual-user").value);
+    const lockerId = Number(document.getElementById("manual-locker").value);
+    const paket = document.getElementById("manual-paket").value;
+    const durasi = Number(document.getElementById("manual-durasi").value);
+    const tanggal = document.getElementById("manual-tanggal").value;
+
+    let bad = false;
+    if (!userId) { setFieldError("manual-user", "Pilih user penyewa."); bad = true; }
+    if (!lockerId) { setFieldError("manual-locker", "Pilih loker kosong."); bad = true; }
+    if (!Number.isInteger(durasi) || durasi < 1 || durasi > 365) {
+      setFieldError("manual-durasi", "Durasi harus 1 sampai 365.");
+      bad = true;
+    }
+    if (!tanggal) { setFieldError("manual-tanggal", "Tanggal mulai wajib diisi."); bad = true; }
+    if (bad) return;
+
+    try {
+      const res = await apiFetch("admin.php?action=create_rental", {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: userId,
+          locker_id: lockerId,
+          paket,
+          jumlah_durasi: durasi,
+          tanggal_mulai: tanggal,
+        }),
+      });
+      showToast(res.message || "Sewa manual dibuat.", "success");
+      document.getElementById("manual-rental-form").reset();
+      document.getElementById("manual-tanggal").value = todayISO();
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Actions: lockers CRUD ----------
+
+  function openLockerModal(id) {
+    clearFormErrors("locker");
+    const form = document.getElementById("locker-form");
+    form.reset();
+
+    if (id) {
+      const l = state.lockers.find((x) => x.id === id);
+      if (!l) return;
+      state.lockerEditId = id;
+      document.getElementById("modal-locker-title").textContent = "Ubah Loker";
+      document.getElementById("locker-id").value = l.id;
+      document.getElementById("locker-zona").value = l.location_id;
+      document.getElementById("locker-nomor").value = l.nomor_loker;
+      document.getElementById("locker-ukuran").value = l.ukuran;
+      document.getElementById("locker-harian").value = l.tarif_harian;
+      document.getElementById("locker-mingguan").value = l.tarif_mingguan;
+    } else {
+      state.lockerEditId = null;
+      document.getElementById("modal-locker-title").textContent = "Tambah Loker";
+      document.getElementById("locker-id").value = "";
+      document.getElementById("locker-ukuran").value = "Medium";
+      document.getElementById("locker-harian").value = 5000;
+      document.getElementById("locker-mingguan").value = 28000;
+    }
+
+    openModal("modal-locker");
+  }
+
+  async function submitLockerForm(e) {
+    e.preventDefault();
+    clearFormErrors("locker");
+
+    const locationId = Number(document.getElementById("locker-zona").value);
+    const nomor = document.getElementById("locker-nomor").value.trim().toUpperCase();
+    const ukuran = document.getElementById("locker-ukuran").value;
+    const harian = Number(document.getElementById("locker-harian").value);
+    const mingguan = Number(document.getElementById("locker-mingguan").value);
+
+    let bad = false;
+    if (!locationId) { setFieldError("locker-zona", "Pilih zona."); bad = true; }
+    if (!nomor) { setFieldError("locker-nomor", "Nomor loker wajib diisi."); bad = true; }
+    if (!Number.isFinite(harian) || harian < 0) { setFieldError("locker-harian", "Tarif harian tidak valid."); bad = true; }
+    if (!Number.isFinite(mingguan) || mingguan < 0) { setFieldError("locker-mingguan", "Tarif mingguan tidak valid."); bad = true; }
+    if (bad) return;
+
+    const body = {
+      location_id: locationId,
+      nomor_loker: nomor,
+      ukuran,
+      tarif_harian: harian,
+      tarif_mingguan: mingguan,
+    };
+
+    try {
+      const res = state.lockerEditId
+        ? await apiFetch(`admin_lockers.php?action=update&id=${state.lockerEditId}`, {
+            method: "POST",
+            body: JSON.stringify(body),
+          })
+        : await apiFetch("admin_lockers.php?action=create", {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+
+      closeModal("modal-locker");
+      showToast(res.message || "Loker disimpan.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function deleteLocker(id) {
+    const l = state.lockers.find((x) => x.id === id);
+    if (!confirm(`Hapus loker ${l ? l.nomor_loker : id}? Riwayat sewa loker ini juga akan terhapus.`)) return;
+
+    try {
+      const res = await apiFetch(`admin_lockers.php?action=delete&id=${id}`, { method: "POST" });
+      showToast(res.message || "Loker dihapus.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function releaseLocker(id) {
+    const l = state.lockers.find((x) => x.id === id);
+    if (!confirm(`Kosongkan loker ${l ? l.nomor_loker : id}? Sewa aktif di loker ini akan ditandai selesai.`)) return;
+
+    try {
+      const res = await apiFetch(`admin_lockers.php?action=release&id=${id}`, { method: "POST" });
+      showToast(res.message || "Loker dikosongkan.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Actions: bulk ----------
+
+  function getSelectedLockerIds() {
+    return Array.from(document.querySelectorAll(".row-check:checked:not(:disabled)")).map((el) =>
+      Number(el.dataset.id)
+    );
+  }
+
+  function updateBulkButtons() {
+    const ids = getSelectedLockerIds();
+    const btnDelete = document.getElementById("btn-bulk-delete");
+    if (!btnDelete) return;
+    btnDelete.disabled = ids.length === 0;
+    btnDelete.textContent = ids.length ? `Hapus Terpilih (${ids.length})` : "Hapus Terpilih";
+  }
+
+  async function bulkDelete() {
+    const ids = getSelectedLockerIds();
+    if (!ids.length) return;
+    if (!confirm(`Hapus ${ids.length} loker terpilih? Riwayat sewanya ikut terhapus.`)) return;
+
+    try {
+      const res = await apiFetch("admin_lockers.php?action=delete_bulk", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      showToast(res.message || "Loker dihapus.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Bulk create ----------
+
+  function bulkPreview() {
+    const prefix = document.getElementById("bulk-prefix").value.trim().toUpperCase();
+    const start = Number(document.getElementById("bulk-start").value) || 1;
+    const jumlah = Number(document.getElementById("bulk-jumlah").value) || 0;
+    const el = document.getElementById("bulk-preview");
+
+    if (jumlah < 1) {
+      el.textContent = "Pratinjau nomor: -";
+      return;
+    }
+    const width = String(start + jumlah - 1).length;
+    const pad = Math.max(2, width);
+    const first = prefix + String(start).padStart(pad, "0");
+    const last = prefix + String(start + jumlah - 1).padStart(pad, "0");
+    el.innerHTML = `Pratinjau nomor: <strong>${escapeHtml(first)}</strong> … <strong>${escapeHtml(last)}</strong> (${jumlah} loker)`;
+  }
+
+  async function submitBulkCreate(e) {
+    e.preventDefault();
+    clearFormErrors("bulk");
+
+    const locationId = Number(document.getElementById("bulk-zona").value);
+    const ukuran = document.getElementById("bulk-ukuran").value;
+    const harian = Number(document.getElementById("bulk-harian").value);
+    const mingguan = Number(document.getElementById("bulk-mingguan").value);
+    const prefix = document.getElementById("bulk-prefix").value.trim().toUpperCase();
+    const start = Number(document.getElementById("bulk-start").value);
+    const jumlah = Number(document.getElementById("bulk-jumlah").value);
+
+    let bad = false;
+    if (!locationId) { setFieldError("bulk-zona", "Pilih zona."); bad = true; }
+    if (!prefix) { setFieldError("bulk-prefix", "Awalan nomor wajib diisi."); bad = true; }
+    if (!Number.isInteger(start) || start < 1) { setFieldError("bulk-start", "Nomor awal minimal 1."); bad = true; }
+    if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 100) {
+      setFieldError("bulk-jumlah", "Jumlah harus 1 sampai 100.");
+      bad = true;
+    }
+    if (!Number.isFinite(harian) || harian < 0) { setFieldError("bulk-harian", "Tarif harian tidak valid."); bad = true; }
+    if (!Number.isFinite(mingguan) || mingguan < 0) { setFieldError("bulk-mingguan", "Tarif mingguan tidak valid."); bad = true; }
+    if (bad) return;
+
+    const pad = Math.max(2, String(start + jumlah - 1).length);
+    const items = [];
+    for (let i = 0; i < jumlah; i += 1) {
+      items.push({
+        location_id: locationId,
+        nomor_loker: prefix + String(start + i).padStart(pad, "0"),
+        ukuran,
+        tarif_harian: harian,
+        tarif_mingguan: mingguan,
+      });
+    }
+
+    try {
+      const res = await apiFetch("admin_lockers.php?action=bulk_create", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      });
+      closeModal("modal-bulk-locker");
+      showToast(res.message || "Loker ditambahkan.", "success");
+      await refreshAdminData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // ---------- Auth ----------
+
+  async function checkSession() {
+    try {
+      const res = await apiFetch("auth.php?action=me");
+      const user = res.data;
+      if (!user) {
+        showLogin();
+        return;
+      }
+      if (user.role !== "admin") {
+        showLogin();
+        document.getElementById("admin-login-notice").textContent =
+          "Akun ini bukan administrator. Login dengan akun admin.";
+        document.getElementById("admin-login-notice").classList.remove("hidden");
+        return;
+      }
+      state.admin = user;
+      showPanel();
+      await refreshAdminData();
+    } catch {
+      showLogin();
+    }
+  }
+
+  async function submitLogin(e) {
+    e.preventDefault();
+    clearFormErrors("admin-login");
 
     const email = document.getElementById("admin-login-email").value.trim();
     const password = document.getElementById("admin-login-password").value;
     const notice = document.getElementById("admin-login-notice");
-
-    clearFieldError("admin-login-email");
-    clearFieldError("admin-login-password");
     notice.classList.add("hidden");
 
-    let valid = true;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setFieldError("admin-login-email", "Format email tidak valid.");
-      valid = false;
+    let bad = false;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError("admin-login-email", "Masukkan email yang valid.");
+      bad = true;
     }
-    if (password.length < 6) {
-      setFieldError("admin-login-password", "Password minimal 6 karakter.");
-      valid = false;
+    if (!password) {
+      setFieldError("admin-login-password", "Password wajib diisi.");
+      bad = true;
     }
-    if (!valid) return;
+    if (bad) return;
 
     try {
-      const payload = await apiFetch("auth.php?action=login", {
+      const res = await apiFetch("auth.php?action=login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
 
-      const user = payload.data;
-      if (!user || String(user.role || "") !== "admin") {
-        await apiFetch("auth.php?action=logout", { method: "POST", body: "{}" });
-        notice.textContent = "Akun ini bukan administrator. Gunakan akun admin.";
+      if (res.data?.role !== "admin") {
+        await apiFetch("auth.php?action=logout", { method: "POST" });
+        notice.textContent = "Akun ini bukan administrator.";
         notice.classList.remove("hidden");
         return;
       }
 
-      state.admin = user;
+      state.admin = res.data;
       document.getElementById("admin-login-form").reset();
       showPanel();
       await refreshAdminData();
-      showToast(`Selamat datang, ${user.nama}.`, "success");
     } catch (err) {
       notice.textContent = err.message;
       notice.classList.remove("hidden");
     }
   }
 
-  async function handleLogout() {
+  async function logout() {
     try {
-      await apiFetch("auth.php?action=logout", { method: "POST", body: "{}" });
+      await apiFetch("auth.php?action=logout", { method: "POST" });
     } catch {
-      /* tetap bersihkan UI */
+      /* diabaikan */
     }
     state.admin = null;
-    state.pending = [];
-    state.all = [];
-    state.stats = null;
     showLogin();
-    showToast("Logout berhasil.", "info");
   }
 
-  // ---------- Events ----------
+  // ---------- Event binding ----------
 
   function bindEvents() {
-    document.getElementById("admin-login-form").addEventListener("submit", handleLogin);
-    document.getElementById("btn-admin-logout").addEventListener("click", handleLogout);
+    document.getElementById("admin-login-form").addEventListener("submit", submitLogin);
+    document.getElementById("btn-admin-logout").addEventListener("click", logout);
     document.getElementById("btn-admin-refresh").addEventListener("click", async () => {
       try {
         await refreshAdminData();
-        showToast("Data dimuat ulang.", "info");
+        showToast("Data diperbarui.", "info");
       } catch (err) {
         showToast(err.message, "error");
       }
     });
 
-    document.getElementById("pending-tbody").addEventListener("click", (e) => {
-      const approveBtn = e.target.closest(".btn-approve");
-      if (approveBtn) {
-        handleApprove(approveBtn.getAttribute("data-rental-id"));
-        return;
-      }
-      const rejectBtn = e.target.closest(".btn-reject");
-      if (rejectBtn) {
-        openRejectModal(rejectBtn.getAttribute("data-rental-id"));
+    // Delegasi: pending + active + lockers
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+
+      switch (btn.dataset.action) {
+        case "approve":
+          approveRental(id);
+          break;
+        case "reject":
+          openRejectModal(id);
+          break;
+        case "extend":
+          openExtendModal(id);
+          break;
+        case "release":
+          openReleaseModal(id);
+          break;
+        case "edit-locker":
+          openLockerModal(id);
+          break;
+        case "delete-locker":
+          deleteLocker(id);
+          break;
+        case "release-locker":
+          releaseLocker(id);
+          break;
+        default:
+          break;
       }
     });
 
+    // Modal reject
     document.getElementById("reject-form").addEventListener("submit", submitReject);
-    document.getElementById("btn-close-reject").addEventListener("click", closeRejectModal);
-    document.getElementById("btn-cancel-reject").addEventListener("click", closeRejectModal);
-    document.getElementById("reject-backdrop").addEventListener("click", closeRejectModal);
+    document.getElementById("btn-close-reject").addEventListener("click", () => closeModal("modal-reject"));
+    document.getElementById("btn-cancel-reject").addEventListener("click", () => closeModal("modal-reject"));
+    document.getElementById("reject-backdrop").addEventListener("click", () => closeModal("modal-reject"));
 
-    // Kelola loker
-    document.getElementById("btn-add-locker").addEventListener("click", () => openLockerModal());
+    // Modal extend
+    document.getElementById("extend-form-admin").addEventListener("submit", submitExtend);
+    document.getElementById("extend-durasi").addEventListener("input", updateExtendPreview);
+    document.getElementById("btn-close-extend").addEventListener("click", () => closeModal("modal-extend"));
+    document.getElementById("btn-cancel-extend").addEventListener("click", () => closeModal("modal-extend"));
+    document.getElementById("extend-backdrop").addEventListener("click", () => closeModal("modal-extend"));
+
+    // Modal release
+    document.getElementById("release-form").addEventListener("submit", submitRelease);
+    document.getElementById("btn-close-release").addEventListener("click", () => closeModal("modal-release"));
+    document.getElementById("btn-cancel-release").addEventListener("click", () => closeModal("modal-release"));
+    document.getElementById("release-backdrop").addEventListener("click", () => closeModal("modal-release"));
+
+    // Manual rental
+    document.getElementById("manual-rental-form").addEventListener("submit", submitManualRental);
+    ["manual-locker", "manual-paket", "manual-durasi", "manual-tanggal"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateManualEstimate);
+      document.getElementById(id).addEventListener("change", updateManualEstimate);
+    });
+
+    // Loker modal
     document.getElementById("locker-form").addEventListener("submit", submitLockerForm);
-    document.getElementById("btn-close-locker").addEventListener("click", closeLockerModal);
-    document.getElementById("btn-cancel-locker").addEventListener("click", closeLockerModal);
-    document.getElementById("locker-backdrop").addEventListener("click", closeLockerModal);
-    document.getElementById("filter-locker-zone").addEventListener("change", renderLockers);
+    document.getElementById("btn-add-locker").addEventListener("click", () => openLockerModal(null));
+    document.getElementById("btn-close-locker").addEventListener("click", () => closeModal("modal-locker"));
+    document.getElementById("btn-cancel-locker").addEventListener("click", () => closeModal("modal-locker"));
+    document.getElementById("locker-backdrop").addEventListener("click", () => closeModal("modal-locker"));
 
-    document.getElementById("lockers-tbody").addEventListener("click", (e) => {
-      const editBtn = e.target.closest(".btn-edit-locker");
-      if (editBtn) {
-        openLockerModal(editBtn.getAttribute("data-locker-id"));
-        return;
-      }
-      const delBtn = e.target.closest(".btn-delete-locker");
-      if (delBtn) {
-        deleteLocker(delBtn.getAttribute("data-locker-id"));
-        return;
-      }
-      const relBtn = e.target.closest(".btn-release-locker");
-      if (relBtn) {
-        releaseLocker(relBtn.getAttribute("data-locker-id"));
-      }
+    // Bulk create
+    document.getElementById("bulk-locker-form").addEventListener("submit", submitBulkCreate);
+    document.getElementById("btn-bulk-add-locker").addEventListener("click", () => {
+      clearFormErrors("bulk");
+      document.getElementById("bulk-locker-form").reset();
+      document.getElementById("bulk-harian").value = 5000;
+      document.getElementById("bulk-mingguan").value = 28000;
+      document.getElementById("bulk-prefix").value = "A-";
+      document.getElementById("bulk-start").value = 1;
+      document.getElementById("bulk-jumlah").value = 5;
+      bulkPreview();
+      openModal("modal-bulk-locker");
     });
+    ["bulk-prefix", "bulk-start", "bulk-jumlah"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", bulkPreview);
+    });
+    document.getElementById("btn-close-bulk").addEventListener("click", () => closeModal("modal-bulk-locker"));
+    document.getElementById("btn-cancel-bulk").addEventListener("click", () => closeModal("modal-bulk-locker"));
+    document.getElementById("bulk-backdrop").addEventListener("click", () => closeModal("modal-bulk-locker"));
 
-    // Seleksi massal
-    document.getElementById("lockers-tbody").addEventListener("change", (e) => {
-      if (e.target.classList.contains("check-locker")) {
-        syncBulkSelection();
-      }
-    });
+    // Tabel loker: checkbox
     document.getElementById("check-all-lockers").addEventListener("change", (e) => {
-      const checked = e.target.checked;
-      document.querySelectorAll(".check-locker").forEach((el) => {
-        el.checked = checked;
+      document.querySelectorAll(".row-check:not(:disabled)").forEach((cb) => {
+        cb.checked = e.target.checked;
       });
-      syncBulkSelection();
+      updateBulkButtons();
     });
-    document.getElementById("btn-bulk-release").addEventListener("click", bulkRelease);
+
+    document.getElementById("lockers-tbody").addEventListener("change", (e) => {
+      if (e.target.classList.contains("row-check")) updateBulkButtons();
+    });
+
+    document.getElementById("filter-locker-zone").addEventListener("change", renderLockersTable);
     document.getElementById("btn-bulk-delete").addEventListener("click", bulkDelete);
 
+    // ESC menutup modal
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (!document.getElementById("modal-reject").classList.contains("hidden")) {
-        closeRejectModal();
-      }
-      if (!document.getElementById("modal-locker").classList.contains("hidden")) {
-        closeLockerModal();
-      }
+      ["modal-reject", "modal-extend", "modal-release", "modal-locker", "modal-bulk-locker"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains("hidden")) closeModal(id);
+      });
     });
   }
 
+  // ---------- Init ----------
+
   document.addEventListener("DOMContentLoaded", () => {
+    const yearEl = document.getElementById("footer-year");
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
     bindEvents();
-    loadMe();
+    checkSession();
   });
 })();

@@ -1255,3 +1255,117 @@ select {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ============ Panel Admin: blok & tabel ============ */
+
+.admin-hint {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--primary, #2563eb);
+  background: rgba(37, 99, 235, 0.07);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.manual-estimate {
+  margin: 1rem 0 0;
+  padding: 0.7rem 1rem;
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.contact-cell a {
+  color: var(--primary, #2563eb);
+  text-decoration: none;
+  word-break: break-all;
+  font-size: 0.8125rem;
+}
+
+.contact-cell a:hover {
+  text-decoration: underline;
+}
+
+.cell-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+  margin-top: 0.15rem;
+}
+
+.overdue-row {
+  background: rgba(220, 38, 38, 0.05);
+}
+
+.badge-overdue {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-active {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.form-notice-warn {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+  color: #92400e;
+}
+
+#card-pending,
+#card-active,
+#card-manual,
+#card-lockers,
+#card-history {
+  margin-bottom: 1.5rem;
+}
+
+#card-pending h3,
+#card-active h3,
+#card-manual h3,
+#card-lockers h3,
+#card-history h3 {
+  margin-bottom: 0.25rem;
+}
+
+.btn-xs {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .admin-toolbar .btn,
+  .admin-toolbar .admin-filter {
+    flex: 1 1 45%;
+  }
+}

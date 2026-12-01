@@ -33,6 +33,9 @@ if (!$isAdmin) {
     }
     $conditions[] = 'l.status = ?';
     $params[] = $statusParam;
+} elseif (query_param('available') === '1') {
+    // Khusus admin: hanya loker kosong (dipakai dropdown sewa manual).
+    $conditions[] = "l.status = 'kosong'";
 }
 
 $sql = "

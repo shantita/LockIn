@@ -59,16 +59,19 @@ lockin/
    - **Tolak**: `rentals.status` jadi `ditolak` + `alasan_penolakan`, loker kembali `kosong`.
    - **Riwayat global**: 200 transaksi terbaru seluruh pengguna beserta admin yang memproses.
    - Otorisasi server-side: `require_admin()` mengembalikan 401 bila belum login dan 403 bila role bukan admin.
-6. **Kelola Stok Loker (Admin)**: Bagian **Kelola Loker** di panel admin.
+6. **Kelola Stok Loker (Admin)**: Bagian **Stok Loker** di panel admin.
    - **Tambah**: `POST admin_lockers.php?action=create` — zona, nomor, ukuran, tarif harian & mingguan.
+   - **Tambah banyak**: `POST ...?action=bulk_create` (body `{"items":[{...}]}`) — nomor dibuat otomatis dari awalan + nomor awal + jumlah (`A-`, mulai 1, jumlah 5 → `A-01`…`A-05`). Maksimal 100 per batch; seluruh batch ditolak `422`/`409` bila satu item tidak valid atau nomor bentrok, jadi tidak ada penambahan separuh jalan.
    - **Ubah**: `POST ...?action=update` — field parsial, langsung terlihat di tampilan user.
    - **Hapus**: `POST ...?action=delete` — ditolak `409` bila loker masih punya sewa aktif/pengajuan.
    - **Kosongkan paksa**: `POST ...?action=release` — sewa aktif jadi `selesai` + `tanggal_dikembalikan`, pengajuan `menunggu` jadi `ditolak`, loker kembali `kosong` dan **muncul lagi** di tampilan user.
    - **Aksi massal**: checkbox per baris + *pilih semua*. `POST ...?action=release_bulk` (body `{"ids":[1,2,3]}`) mengosongkan banyak loker sekaligus; `POST ...?action=delete_bulk` menghapus massal dan menolak `409` bila ada satu saja loker yang masih punya sewa aktif/pengajuan. Keduanya berjalan dalam satu transaksi dengan `SELECT ... FOR UPDATE ORDER BY id` (hindari deadlock).
    - Tabel kelola menampilkan status (`kosong`/`dipesan`/`terisi`), penyewa, dan filter per zona.
-7. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**. Penyaringan ini dipaksa di server: parameter `?status=` dan `?include_all=1` hanya dihormati bila sesi ber-role `admin`.
-8. **Riwayat Sewa Bersifat Privat**: `GET read.php` memakai `WHERE r.user_id = ?` dari sesi, sehingga user hanya melihat sewa miliknya sendiri. `update.php` dan `delete.php` juga menyertakan `AND user_id = ?` pada `SELECT ... FOR UPDATE`, jadi percobaan mengubah/menghapus sewa milik user lain dijawab `404`. Riwayat global hanya tersedia di panel admin (`admin.php?action=all`).
-9. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
+7. **Sewa Manual oleh Admin**: `POST admin.php?action=create_rental` (body `user_id`, `locker_id`, `paket`, `jumlah_durasi`, `tanggal_mulai`) membuat sewa atas nama user tanpa lewat antrian approval. Sewa langsung `aktif` dan loker langsung `terisi`. Form menampilkan estimasi biaya secara langsung.
+8. **Perpanjangan & Pengosongan Manual**: `POST admin.php?action=extend` (body `id`, `tambah_durasi`) memperpanjang sewa aktif atas nama user — `tanggal_selesai` digeser dan `total_biaya` dihitung ulang dengan tarif loker. `POST admin.php?action=return` (body `id`, `alasan`) menandai sewa `selesai` + `tanggal_dikembalikan` dan mengosongkan loker. `GET admin.php?action=active` menyertakan `is_overdue`, `hari_terlambat`, `sisa_hari`, dan email penyewa, sehingga admin bisa menghubungi user untuk menanyakan perpanjangan sebelum mengosongkan. User tetap dapat memperpanjang sendiri dari halaman utama selama sewa masih `aktif`.
+9. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**. Penyaringan ini dipaksa di server: parameter `?status=` dan `?include_all=1` hanya dihormati bila sesi ber-role `admin`.
+10. **Riwayat Sewa Bersifat Privat**: `GET read.php` memakai `WHERE r.user_id = ?` dari sesi, sehingga user hanya melihat sewa miliknya sendiri. `update.php` dan `delete.php` juga menyertakan `AND user_id = ?` pada `SELECT ... FOR UPDATE`, jadi percobaan mengubah/menghapus sewa milik user lain dijawab `404`. Riwayat global hanya tersedia di panel admin (`admin.php?action=all`).
+11. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
 1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel (atau `start-lockin.bat`).
@@ -98,6 +101,67 @@ lockin/
    - **User** — `andi@lockin.ac.id` / `password123` (juga `siti@lockin.ac.id`)
    - **Admin** — `admin@lockin.ac.id` / `admin123`
 
+## Panel Admin — Lima Blok
+
+Buka **`http://LockIn.com/admin.html`**, login dengan akun ber-role `admin`.
+Urutan blok mengikuti alur kerja harian admin:
+
+| # | Blok | Isi | Endpoint |
+|---|---|---|---|
+| 1 | **Pengajuan Menunggu Persetujuan** | Daftar user yang mengajukan sewa — nama, NIM, loker, zona, paket & durasi, periode, total, waktu ajukan. Tombol **Setujui** / **Tolak** (modal alasan). | `admin.php?action=pending` / `approve` / `reject` |
+| 2 | **Sewa Aktif & Jatuh Tempo** | Semua sewa `aktif`, yang lewat waktu di paling atas dengan latar merah + badge `Terlambat N hari`. Kolom kontak berisi email penyewa (`mailto:`). Tombol **Perpanjang** dan **Kosongkan**. | `admin.php?action=active` / `extend` / `return` |
+| 3 | **Sewa Loker Manual** | Buat sewa atas nama user tanpa antrian. Pilih user, loker kosong, paket, durasi, tanggal mulai — estimasi biaya tampil langsung. Sewa langsung `aktif`. | `admin.php?action=create_rental` |
+| 4 | **Stok Loker** | Tabel semua loker + penyewa, filter zona, checkbox hapus massal. **+ Tambah Loker** (satu) dan **+ Tambah Banyak** (nomor otomatis `A-01`…`A-05`). | `admin_lockers.php?action=list` / `create` / `bulk_create` / `update` / `delete` |
+| 5 | **Riwayat Peminjaman** | 200 transaksi terbaru semua pengguna, termasuk kolom "Diproses Oleh". | `admin.php?action=all` |
+
+### Alur perpanjangan vs pengosongan manual
+
+Sebelum mengosongkan loker yang lewat waktu, admin **menghubungi penyewa** lewat
+kolom kontak di blok 2 untuk menanyakan perpanjangan:
+
+```
+Sewa lewat waktu (tanggal_selesai < hari ini)
+        |
+        +-- User mau lanjut  ->  admin klik "Perpanjang"
+        |                        admin.php?action=extend
+        |                        tanggal_selesai digeser, total_biaya dihitung ulang
+        |
+        +-- User tidak lanjut ->  admin klik "Kosongkan"
+                                 admin.php?action=return
+                                 rentals.status = 'selesai' + tanggal_dikembalikan
+                                 lockers.status = 'kosong' -> muncul lagi di user
+```
+
+User **tetap bisa memperpanjang sendiri** dari halaman utama selama sewa masih
+`aktif` (`update.php`), jadi admin tidak wajib menunggu — perpanjangan lewat admin
+hanya jalan pintas saat user menghubungi lewat telepon/WA.
+
+### Ringkasan endpoint admin
+
+Semua endpoint admin memakai `require_admin()` → `401` bila belum login,
+`403` bila login sebagai user biasa.
+
+| Endpoint | Method | Fungsi |
+|---|---|---|
+| `admin.php?action=pending` | GET | Antrian pengajuan |
+| `admin.php?action=active` | GET | Sewa aktif + `is_overdue`, `hari_terlambat`, `sisa_hari`, email penyewa |
+| `admin.php?action=all` | GET | Riwayat semua user (200 terbaru) |
+| `admin.php?action=users` | GET | Daftar user untuk dropdown sewa manual |
+| `admin.php?action=stats` | GET | Angka dashboard (termasuk `overdue`) |
+| `admin.php?action=approve` | POST | Setujui pengajuan |
+| `admin.php?action=reject` | POST | Tolak + alasan |
+| `admin.php?action=extend` | POST | Perpanjang atas nama user |
+| `admin.php?action=return` | POST | Kosongkan manual |
+| `admin.php?action=create_rental` | POST | Sewa manual |
+| `admin_lockers.php?action=list` | GET | Semua loker + penyewa |
+| `admin_lockers.php?action=bulk_create` | POST | Tambah banyak loker |
+| `admin_lockers.php?action=create` | POST | Tambah satu loker |
+| `admin_lockers.php?action=update` | POST | Ubah loker |
+| `admin_lockers.php?action=delete` | POST | Hapus loker |
+| `admin_lockers.php?action=release` | POST | Kosongkan loker |
+| `admin_lockers.php?action=release_bulk` | POST | Kosongkan massal |
+| `admin_lockers.php?action=delete_bulk` | POST | Hapus massal |
+
 ## Alur Approval Peminjaman
 
 ```
@@ -110,9 +174,13 @@ Admin "Tolak"     ->  admin.php?action=reject   ->  rentals.status = 'ditolak'
                                                     lockers.status = 'kosong'
 User "Kembalikan" ->  delete.php (mode=return)  ->  rentals.status = 'selesai'
                                                     lockers.status = 'kosong'
+Admin "Kosongkan" ->  admin.php?action=return   ->  rentals.status = 'selesai'
+                                                    lockers.status = 'kosong'
 ```
 
 Tes otomatis seluruh alur:
 ```bash
-python tools/test_admin_flow.py
+python tools/test_admin_flow.py      # alur approval dasar
+python tools/test_admin_panel.py     # 60 tes: bulk create, sewa manual, extend, return
+python tools/check_admin_dom.py      # verifikasi id DOM admin.js vs admin.html
 ```
