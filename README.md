@@ -35,7 +35,8 @@ lockin/
 │   ├── generate_logo.py      # Generator logo (palet dari style.css)
 │   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
 │   ├── test_admin_flow.py    # Tes end-to-end alur approval admin
-│   └── test_locker_admin.py  # Tes end-to-end CRUD loker + ketersediaan real-time
+│   ├── test_locker_admin.py  # Tes end-to-end CRUD loker + ketersediaan real-time
+│   └── test_bulk_actions.py  # Tes end-to-end aksi massal + tombol kembalikan user
 └── README.md
 ```
 
@@ -59,6 +60,7 @@ lockin/
    - **Ubah**: `POST ...?action=update` — field parsial, langsung terlihat di tampilan user.
    - **Hapus**: `POST ...?action=delete` — ditolak `409` bila loker masih punya sewa aktif/pengajuan.
    - **Kosongkan paksa**: `POST ...?action=release` — sewa aktif jadi `selesai` + `tanggal_dikembalikan`, pengajuan `menunggu` jadi `ditolak`, loker kembali `kosong` dan **muncul lagi** di tampilan user.
+   - **Aksi massal**: checkbox per baris + *pilih semua*. `POST ...?action=release_bulk` (body `{"ids":[1,2,3]}`) mengosongkan banyak loker sekaligus; `POST ...?action=delete_bulk` menghapus massal dan menolak `409` bila ada satu saja loker yang masih punya sewa aktif/pengajuan. Keduanya berjalan dalam satu transaksi dengan `SELECT ... FOR UPDATE ORDER BY id` (hindari deadlock).
    - Tabel kelola menampilkan status (`kosong`/`dipesan`/`terisi`), penyewa, dan filter per zona.
 7. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**.
 8. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.

@@ -318,6 +318,10 @@
 
         return `
           <tr>
+            <td data-label="Pilih" class="col-check">
+              <input type="checkbox" class="check-locker" value="${escapeHtml(l.id)}"
+                     aria-label="Pilih loker ${escapeHtml(l.nomor_loker)}">
+            </td>
             <td data-label="Loker"><strong>${escapeHtml(l.nomor_loker)}</strong></td>
             <td data-label="Zona">${escapeHtml(l.nama_zona)}</td>
             <td data-label="Ukuran">${escapeHtml(l.ukuran)}</td>
@@ -336,6 +340,81 @@
         `;
       })
       .join("");
+
+    syncBulkSelection();
+  }
+
+  function getSelectedLockerIds() {
+    return Array.from(document.querySelectorAll(".check-locker:checked")).map((el) =>
+      Number(el.value)
+    );
+  }
+
+  function syncBulkSelection() {
+    const ids = getSelectedLockerIds();
+    const count = ids.length;
+    const releaseBtn = document.getElementById("btn-bulk-release");
+    const deleteBtn = document.getElementById("btn-bulk-delete");
+    const counter = document.getElementById("bulk-count");
+    const checkAll = document.getElementById("check-all-lockers");
+    const boxes = Array.from(document.querySelectorAll(".check-locker"));
+
+    if (counter) counter.textContent = String(count);
+    if (releaseBtn) releaseBtn.disabled = count === 0;
+    if (deleteBtn) deleteBtn.disabled = count === 0;
+
+    if (checkAll) {
+      checkAll.checked = boxes.length > 0 && count === boxes.length;
+      checkAll.indeterminate = count > 0 && count < boxes.length;
+    }
+  }
+
+  async function bulkRelease() {
+    const ids = getSelectedLockerIds();
+    if (!ids.length) return;
+
+    if (
+      !window.confirm(
+        `Kosongkan ${ids.length} loker terpilih? Sewa aktif akan ditandai selesai dan pengajuan menunggu akan ditolak.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const payload = await apiFetch("admin_lockers.php?action=release_bulk", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      await refreshAdminData();
+      showToast(payload.message || "Loker terpilih dikosongkan.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function bulkDelete() {
+    const ids = getSelectedLockerIds();
+    if (!ids.length) return;
+
+    if (
+      !window.confirm(
+        `Hapus permanen ${ids.length} loker terpilih beserta riwayat sewanya? Tindakan ini tidak bisa dibatalkan.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const payload = await apiFetch("admin_lockers.php?action=delete_bulk", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      await refreshAdminData();
+      showToast(payload.message || "Loker terpilih dihapus.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
   }
 
   function fillZoneSelect() {
@@ -706,6 +785,22 @@
         releaseLocker(relBtn.getAttribute("data-locker-id"));
       }
     });
+
+    // Seleksi massal
+    document.getElementById("lockers-tbody").addEventListener("change", (e) => {
+      if (e.target.classList.contains("check-locker")) {
+        syncBulkSelection();
+      }
+    });
+    document.getElementById("check-all-lockers").addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll(".check-locker").forEach((el) => {
+        el.checked = checked;
+      });
+      syncBulkSelection();
+    });
+    document.getElementById("btn-bulk-release").addEventListener("click", bulkRelease);
+    document.getElementById("btn-bulk-delete").addEventListener("click", bulkDelete);
 
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
