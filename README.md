@@ -32,15 +32,8 @@ lockin/
 │   ├── admin.html       # Panel administrator: login + dashboard approval
 │   └── admin.js         # Logika panel admin (Fetch API, setujui/tolak)
 ├── tools/
-│   ├── generate_logo.py      # Generator logo (palet dari style.css)
 │   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
-│   ├── test_admin_flow.py    # Tes end-to-end alur approval admin
-│   ├── test_locker_admin.py  # Tes end-to-end CRUD loker + ketersediaan real-time
-│   ├── test_bulk_actions.py  # Tes end-to-end aksi massal + tombol kembalikan user
-│   ├── test_user_buttons.py  # Tes tombol user (kembalikan aktif / batalkan menunggu)
-│   ├── test_privacy.py       # Tes privasi riwayat + isolasi data antar user
-│   ├── check_render_buttons.js # Render nyata renderRentals() per status
-│   └── check_dom_ids.py      # Pastikan semua getElementById ada di HTML
+│   └── check_render_buttons.js # Render nyata renderRentals() per status
 └── README.md
 ```
 
@@ -176,11 +169,4 @@ User "Kembalikan" ->  delete.php (mode=return)  ->  rentals.status = 'selesai'
                                                     lockers.status = 'kosong'
 Admin "Kosongkan" ->  admin.php?action=return   ->  rentals.status = 'selesai'
                                                     lockers.status = 'kosong'
-```
-
-Tes otomatis seluruh alur:
-```bash
-python tools/test_admin_flow.py      # alur approval dasar
-python tools/test_admin_panel.py     # 60 tes: bulk create, sewa manual, extend, return
-python tools/check_admin_dom.py      # verifikasi id DOM admin.js vs admin.html
 ```
