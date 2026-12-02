@@ -32,8 +32,7 @@ lockin/
 │   ├── admin.html       # Panel administrator: login + dashboard approval
 │   └── admin.js         # Logika panel admin (Fetch API, setujui/tolak)
 ├── tools/
-│   ├── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
-│   └── check_render_buttons.js # Render nyata renderRentals() per status
+│   └── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
 └── README.md
 ```
 
