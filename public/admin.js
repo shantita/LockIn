@@ -16,6 +16,7 @@
     extendTargetId: null,
     releaseTargetId: null,
     lockerEditId: null,
+    activeTab: "card-pending",
   };
 
   // ---------- Helpers ----------
@@ -147,6 +148,22 @@
     document.getElementById("admin-user").classList.remove("hidden");
     document.getElementById("admin-name").textContent = state.admin?.nama || "Admin";
     document.getElementById("admin-email").textContent = state.admin?.email || "";
+    setAdminTab(state.activeTab);
+  }
+
+  function setAdminTab(target) {
+    state.activeTab = target || "card-pending";
+    const cards = ["card-pending", "card-active", "card-manual", "card-lockers", "card-history"];
+    cards.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("hidden", state.activeTab !== "all" && state.activeTab !== id);
+    });
+    document.querySelectorAll("#admin-tabs .admin-tab").forEach((btn) => {
+      const isMatch = btn.dataset.target === state.activeTab;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
   }
 
   function renderStats() {
@@ -156,6 +173,13 @@
       el.innerHTML = "";
       return;
     }
+
+    const pendingEl = document.getElementById("tab-count-pending");
+    const activeEl = document.getElementById("tab-count-active");
+    const lockersEl = document.getElementById("tab-count-lockers");
+    if (pendingEl) pendingEl.textContent = String(s.pending ?? 0);
+    if (activeEl) activeEl.textContent = String(s.aktif ?? 0);
+    if (lockersEl) lockersEl.textContent = String((Number(s.locker_kosong) || 0) + (Number(s.locker_terisi) || 0));
 
     const cards = [
       { label: "Menunggu Approval", value: s.pending, cls: "stat-pending" },
@@ -1076,6 +1100,16 @@
 
     document.getElementById("filter-locker-zone").addEventListener("change", renderLockersTable);
     document.getElementById("btn-bulk-delete").addEventListener("click", bulkDelete);
+
+    // Tab navigasi blok admin
+    const tabsEl = document.getElementById("admin-tabs");
+    if (tabsEl) {
+      tabsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".admin-tab");
+        if (!btn) return;
+        setAdminTab(btn.dataset.target);
+      });
+    }
 
     // ESC menutup modal
     document.addEventListener("keydown", (e) => {

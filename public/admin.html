@@ -80,6 +80,27 @@
 
         <div class="admin-stats" id="admin-stats"></div>
 
+        <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Navigasi blok admin">
+          <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-target="card-pending" id="tab-pending">
+            Antrian <span class="tab-count" id="tab-count-pending">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-active" id="tab-active">
+            Sewa Aktif <span class="tab-count" id="tab-count-active">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-manual" id="tab-manual">
+            Sewa Manual
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-lockers" id="tab-lockers">
+            Stok Loker <span class="tab-count" id="tab-count-lockers">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-history" id="tab-history">
+            Riwayat
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="all" id="tab-all">
+            Lihat Semua
+          </button>
+        </div>
+
         <!-- ---------- 1. ANTRIAN APPROVAL ---------- -->
         <div class="card" id="card-pending">
           <h3>1. Pengajuan Menunggu Persetujuan</h3>

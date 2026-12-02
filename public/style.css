@@ -1327,7 +1327,59 @@ body.modal-open {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 24px;
+}
+
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.admin-tab:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.admin-tab.active {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+
+.tab-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.admin-tab.active .tab-count {
+  background: var(--accent);
+  color: #fff;
 }
 
 .stat-card {
