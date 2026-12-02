@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — LockIn</title>
+  <meta name="description" content="Panel administrator LockIn: persetujuan sewa, sewa manual, perpanjangan, dan pengosongan loker.">
+  <link rel="icon" type="image/png" href="assets/favicon_brass_key.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="LockIn Beranda">
+        <img src="assets/logo_brass_key.png" alt="Logo LockIn" class="brand-logo" width="32" height="32">
+        <span class="brand-text">
+          <strong>LockIn</strong>
+          <small>Panel Administrator</small>
+        </span>
+      </a>
+
+      <div class="auth-nav">
+        <div id="admin-guest" class="guest-actions">
+          <a href="index.html" class="btn btn-outline btn-sm">Kembali ke Situs</a>
+        </div>
+        <div id="admin-user" class="user-actions hidden">
+          <div class="user-chip">
+            <strong id="admin-name">-</strong>
+            <small id="admin-email">-</small>
+          </div>
+          <a href="index.html" class="btn btn-outline btn-sm">Situs</a>
+          <button type="button" id="btn-admin-logout" class="btn btn-outline btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ LOGIN ADMIN ============ -->
+    <section id="admin-login-section" class="section">
+      <div class="container">
+        <div class="card auth-card">
+          <h1>Login Administrator</h1>
+          <p class="text-muted">Masuk dengan akun ber-role admin untuk mengelola penyewaan loker.</p>
+
+          <form id="admin-login-form" novalidate>
+            <div class="form-field">
+              <label for="admin-login-email">Email Admin</label>
+              <input type="email" id="admin-login-email" name="email" autocomplete="username"
+                     placeholder="admin@lockin.ac.id" required>
+              <small class="field-error" id="err-admin-login-email"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="admin-login-password">Password</label>
+              <input type="password" id="admin-login-password" name="password" autocomplete="current-password"
+                     placeholder="Masukkan password" required>
+              <small class="field-error" id="err-admin-login-password"></small>
+            </div>
+
+            <p class="form-notice hidden" id="admin-login-notice" role="alert"></p>
+
+            <button type="submit" class="btn btn-primary btn-block">Masuk sebagai Admin</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ADMIN ============ -->
+    <section id="admin-panel" class="section hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Dashboard Admin</h2>
+            <p>Kelola pengajuan sewa, sewa aktif, dan stok loker.</p>
+          </div>
+          <button type="button" id="btn-admin-refresh" class="btn btn-outline btn-sm">Muat Ulang</button>
+        </div>
+
+        <div class="admin-stats" id="admin-stats"></div>
+
+        <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Navigasi blok admin">
+          <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-target="card-pending" id="tab-pending">
+            Antrian <span class="tab-count" id="tab-count-pending">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-active" id="tab-active">
+            Sewa Aktif <span class="tab-count" id="tab-count-active">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-manual" id="tab-manual">
+            Sewa Manual
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-lockers" id="tab-lockers">
+            Stok Loker <span class="tab-count" id="tab-count-lockers">0</span>
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="card-history" id="tab-history">
+            Riwayat
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-target="all" id="tab-all">
+            Lihat Semua
+          </button>
+        </div>
+
+        <!-- ---------- 1. ANTRIAN APPROVAL ---------- -->
+        <div class="card" id="card-pending">
+          <h3>1. Pengajuan Menunggu Persetujuan</h3>
+          <p class="text-muted" id="pending-caption">Memuat data…</p>
+
+          <div class="table-wrap hidden" id="pending-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Daftar pengajuan peminjaman loker yang menunggu persetujuan admin</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pemohon</th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Paket &amp; Durasi</th>
+                  <th scope="col">Periode</th>
+                  <th scope="col">Total Biaya</th>
+                  <th scope="col">Diajukan</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pending-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="pending-empty">
+            <p>Tidak ada pengajuan yang menunggu persetujuan.</p>
+          </div>
+        </div>
+
+        <!-- ---------- 2. SEWA AKTIF & JATUH TEMPO ---------- -->
+        <div class="card" id="card-active">
+          <h3>2. Sewa Aktif &amp; Jatuh Tempo</h3>
+          <p class="text-muted" id="active-caption">Memuat data…</p>
+
+          <div class="table-wrap hidden" id="active-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Daftar sewa aktif beserta status jatuh tempo dan kontak penyewa</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Penyewa</th>
+                  <th scope="col">Kontak</th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Periode</th>
+                  <th scope="col">Sisa / Terlambat</th>
+                  <th scope="col">Total Biaya</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="active-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="active-empty">
+            <p>Belum ada sewa aktif.</p>
+          </div>
+
+          <p class="admin-hint">
+            Sebelum mengosongkan loker yang jatuh tempo, hubungi penyewa lewat kontak di atas untuk
+            menanyakan perpanjangan. Gunakan <strong>Perpanjang</strong> untuk memperpanjang atas nama
+            user, atau <strong>Kosongkan</strong> bila user tidak melanjutkan.
+          </p>
+        </div>
+
+        <!-- ---------- 3. SEWA LOKER MANUAL ---------- -->
+        <div class="card" id="card-manual">
+          <h3>3. Sewa Loker Manual</h3>
+          <p class="text-muted">
+            Buat sewa atas nama user tertentu tanpa lewat antrian approval. Sewa langsung berstatus aktif.
+          </p>
+
+          <form id="manual-rental-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="manual-user">User Penyewa <span class="req">*</span></label>
+                <select id="manual-user" name="user_id" required></select>
+                <small class="field-error" id="err-manual-user"></small>
+              </div>
+
+              <div class="form-field">
+                <label for="manual-locker">Loker Kosong <span class="req">*</span></label>
+                <select id="manual-locker" name="locker_id" required></select>
+                <small class="field-error" id="err-manual-locker"></small>
+              </div>
+
+              <div class="form-field">
+                <label for="manual-paket">Paket <span class="req">*</span></label>
+                <select id="manual-paket" name="paket" required>
+                  <option value="harian">Harian</option>
+                  <option value="mingguan">Mingguan</option>
+                </select>
+                <small class="field-error" id="err-manual-paket"></small>
+              </div>
+
+              <div class="form-field">
+                <label for="manual-durasi">Jumlah Durasi <span class="req">*</span></label>
+                <input type="number" id="manual-durasi" name="jumlah_durasi" min="1" max="365" value="1" required>
+                <small class="field-error" id="err-manual-durasi"></small>
+              </div>
+
+              <div class="form-field form-field-full">
+                <label for="manual-tanggal">Tanggal Mulai <span class="req">*</span></label>
+                <input type="date" id="manual-tanggal" name="tanggal_mulai" required>
+                <small class="field-error" id="err-manual-tanggal"></small>
+              </div>
+            </div>
+
+            <p class="manual-estimate" id="manual-estimate">Pilih loker dan durasi untuk melihat estimasi.</p>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btn-manual-submit">Buat Sewa Manual</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ---------- 4. STOK LOKER ---------- -->
+        <div class="card" id="card-lockers">
+          <h3>4. Stok Loker</h3>
+          <p class="text-muted">Tambah loker baru, ubah data, atau hapus loker yang tidak dipakai.</p>
+
+          <div class="row-actions admin-toolbar">
+            <button type="button" id="btn-add-locker" class="btn btn-primary btn-sm">+ Tambah Loker</button>
+            <button type="button" id="btn-bulk-add-locker" class="btn btn-outline btn-sm">+ Tambah Banyak</button>
+            <select id="filter-locker-zone" class="admin-filter">
+              <option value="">Semua Zona</option>
+            </select>
+            <button type="button" id="btn-bulk-delete" class="btn btn-danger btn-sm" disabled>
+              Hapus Terpilih
+            </button>
+          </div>
+
+          <div class="table-wrap hidden" id="lockers-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Daftar seluruh loker beserta status dan penyewa</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-check">
+                    <input type="checkbox" id="check-all-lockers" aria-label="Pilih semua loker">
+                  </th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Ukuran</th>
+                  <th scope="col">Tarif Harian</th>
+                  <th scope="col">Tarif Mingguan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Penyewa</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="lockers-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="lockers-empty">
+            <p>Belum ada loker terdaftar.</p>
+          </div>
+        </div>
+
+        <!-- ---------- 5. RIWAYAT ---------- -->
+        <div class="card" id="card-history">
+          <h3>5. Riwayat Peminjaman</h3>
+          <p class="text-muted">200 transaksi terbaru dari semua pengguna.</p>
+
+          <div class="table-wrap hidden" id="all-table-wrap">
+            <table class="rentals-table">
+              <caption class="sr-only">Riwayat seluruh peminjaman loker</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pemohon</th>
+                  <th scope="col">Loker</th>
+                  <th scope="col">Paket</th>
+                  <th scope="col">Periode</th>
+                  <th scope="col">Total Biaya</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Diproses Oleh</th>
+                </tr>
+              </thead>
+              <tbody id="all-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-card hidden" id="all-empty">
+            <p>Belum ada riwayat peminjaman.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="footer-year">2026</span> LockIn — Panel administrator.</p>
+    </div>
+  </footer>
+
+  <!-- ============ MODAL TOLAK ============ -->
+  <div id="modal-reject" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reject-title">
+    <div class="modal-backdrop" id="reject-backdrop"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="modal-reject-title">Tolak Pengajuan</h3>
+        <button type="button" class="modal-close" id="btn-close-reject" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="text-muted" id="reject-target-info">-</p>
+
+        <form id="reject-form" novalidate>
+          <div class="form-field">
+            <label for="reject-alasan">Alasan Penolakan</label>
+            <textarea id="reject-alasan" name="alasan" rows="3" maxlength="255"
+                      placeholder="Contoh: Loker sudah dialokasikan untuk kegiatan kampus."></textarea>
+            <small class="field-error" id="err-reject-alasan"></small>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-reject">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL PERPANJANG ============ -->
+  <div id="modal-extend" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-extend-title">
+    <div class="modal-backdrop" id="extend-backdrop"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="modal-extend-title">Perpanjang Sewa</h3>
+        <button type="button" class="modal-close" id="btn-close-extend" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="text-muted" id="extend-target-info">-</p>
+
+        <form id="extend-form-admin" novalidate>
+          <div class="form-field">
+            <label for="extend-durasi">Tambah Durasi <span class="req">*</span></label>
+            <input type="number" id="extend-durasi" name="tambah_durasi" min="1" max="365" value="1" required>
+            <small class="field-error" id="err-extend-durasi"></small>
+          </div>
+
+          <p class="manual-estimate" id="extend-preview">-</p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Perpanjang</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-extend">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL KOSONGKAN MANUAL ============ -->
+  <div id="modal-release" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-release-title">
+    <div class="modal-backdrop" id="release-backdrop"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="modal-release-title">Kosongkan Loker Manual</h3>
+        <button type="button" class="modal-close" id="btn-close-release" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="text-muted" id="release-target-info">-</p>
+
+        <form id="release-form" novalidate>
+          <div class="form-field">
+            <label for="release-alasan">Catatan (opsional)</label>
+            <textarea id="release-alasan" name="alasan" rows="2" maxlength="255"
+                      placeholder="Contoh: Melewati batas sewa, penyewa tidak dapat dihubungi."></textarea>
+            <small class="field-error" id="err-release-alasan"></small>
+          </div>
+
+          <p class="form-notice" id="release-warning">
+            Sewa akan ditandai <strong>selesai</strong> dan loker kembali muncul di tampilan user.
+            Pastikan Anda sudah menghubungi penyewa.
+          </p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Kosongkan Sekarang</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-release">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL LOKER (Tambah / Edit) ============ -->
+  <div id="modal-locker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-locker-title">
+    <div class="modal-backdrop" id="locker-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-locker-title">Tambah Loker</h3>
+        <button type="button" class="modal-close" id="btn-close-locker" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="locker-form" novalidate>
+          <input type="hidden" id="locker-id" value="">
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="locker-zona">Zona <span class="req">*</span></label>
+              <select id="locker-zona" name="location_id" required></select>
+              <small class="field-error" id="err-locker-zona"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-nomor">Nomor Loker <span class="req">*</span></label>
+              <input type="text" id="locker-nomor" name="nomor_loker" maxlength="10"
+                     placeholder="Contoh: A-05" required>
+              <small class="field-error" id="err-locker-nomor"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-ukuran">Ukuran <span class="req">*</span></label>
+              <select id="locker-ukuran" name="ukuran" required>
+                <option value="Kecil">Kecil</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Besar">Besar</option>
+              </select>
+              <small class="field-error" id="err-locker-ukuran"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="locker-harian">Tarif Harian (Rp) <span class="req">*</span></label>
+              <input type="number" id="locker-harian" name="tarif_harian" min="0" step="500" required>
+              <small class="field-error" id="err-locker-harian"></small>
+            </div>
+
+            <div class="form-field form-field-full">
+              <label for="locker-mingguan">Tarif Mingguan (Rp) <span class="req">*</span></label>
+              <input type="number" id="locker-mingguan" name="tarif_mingguan" min="0" step="500" required>
+              <small class="field-error" id="err-locker-mingguan"></small>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-save-locker">Simpan</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-locker">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL TAMBAH BANYAK LOKER ============ -->
+  <div id="modal-bulk-locker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-bulk-title">
+    <div class="modal-backdrop" id="bulk-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-bulk-title">Tambah Banyak Loker</h3>
+        <button type="button" class="modal-close" id="btn-close-bulk" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="bulk-locker-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="bulk-zona">Zona <span class="req">*</span></label>
+              <select id="bulk-zona" name="location_id" required></select>
+              <small class="field-error" id="err-bulk-zona"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="bulk-ukuran">Ukuran <span class="req">*</span></label>
+              <select id="bulk-ukuran" name="ukuran" required>
+                <option value="Kecil">Kecil</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Besar">Besar</option>
+              </select>
+              <small class="field-error" id="err-bulk-ukuran"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="bulk-harian">Tarif Harian (Rp) <span class="req">*</span></label>
+              <input type="number" id="bulk-harian" name="tarif_harian" min="0" step="500" value="5000" required>
+              <small class="field-error" id="err-bulk-harian"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="bulk-mingguan">Tarif Mingguan (Rp) <span class="req">*</span></label>
+              <input type="number" id="bulk-mingguan" name="tarif_mingguan" min="0" step="500" value="28000" required>
+              <small class="field-error" id="err-bulk-mingguan"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="bulk-prefix">Awalan Nomor <span class="req">*</span></label>
+              <input type="text" id="bulk-prefix" name="prefix" maxlength="6" value="A-" required>
+              <small class="field-error" id="err-bulk-prefix"></small>
+            </div>
+
+            <div class="form-field">
+              <label for="bulk-start">Mulai Dari Nomor <span class="req">*</span></label>
+              <input type="number" id="bulk-start" name="start" min="1" max="9999" value="1" required>
+              <small class="field-error" id="err-bulk-start"></small>
+            </div>
+
+            <div class="form-field form-field-full">
+              <label for="bulk-jumlah">Jumlah Loker <span class="req">*</span></label>
+              <input type="number" id="bulk-jumlah" name="jumlah" min="1" max="100" value="5" required>
+              <small class="field-error" id="err-bulk-jumlah"></small>
+            </div>
+          </div>
+
+          <p class="manual-estimate" id="bulk-preview">Pratinjau nomor: A-01 … A-05</p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-save-bulk">Tambahkan</button>
+            <button type="button" class="btn btn-outline" id="btn-cancel-bulk">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
