@@ -21,18 +21,13 @@ lockin/
 │   ├── admin.php        # Endpoint admin: pending, all, stats, approve, reject
 │   └── admin_lockers.php # CRUD loker admin: list, create, update, delete, release
 ├── database/
-│   ├── schema.sql       # DDL 4 tabel berelasi (users, locations, lockers, rentals)
-│   ├── seed.sql         # Data awal zona, loker, user dummy, dan contoh transaksi
-│   ├── migration_history.sql        # Migrasi kolom tanggal_dikembalikan
-│   └── migration_admin_approval.sql # Migrasi role admin + alur approval
+│   └── schema.sql       # DDL 4 tabel berelasi + data awal (users, admin, zona, loker, sewa)
 ├── public/
 │   ├── index.html       # Antarmuka HTML5 semantik (sisi pengguna)
 │   ├── style.css        # Styling CSS3 Grid/Flexbox responsif (desktop & mobile)
 │   ├── app.js           # Fetch API, validasi form, kalkulasi biaya real-time, DOM
 │   ├── admin.html       # Panel administrator: login + dashboard approval
 │   └── admin.js         # Logika panel admin (Fetch API, setujui/tolak)
-├── tools/
-│   └── make_admin.php        # Buat / promosikan akun admin (hash via PHP)
 └── README.md
 ```
 
@@ -66,30 +61,16 @@ lockin/
 11. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
-1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel (atau `start-lockin.bat`).
-2. Impor skema dan data awal ke MySQL:
+1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel.
+2. Impor skema dan data awal (termasuk akun admin) ke MySQL:
    ```bash
    mysql -u root < database/schema.sql
-   mysql -u root < database/seed.sql
    ```
-   *(Atau melalui phpMyAdmin dengan mengimpor `database/schema.sql` lalu `database/seed.sql`.)*
-3. **Database yang sudah berjalan** — jalankan migrasi (sekali saja, berurutan):
-   ```bash
-   mysql -u root lockin_db < database/migration_history.sql
-   mysql -u root lockin_db < database/migration_admin_approval.sql
-   ```
-4. Buat akun administrator (hash password harus dibuat PHP, tidak bisa lewat `.sql`):
-   ```bash
-   php tools/make_admin.php
-   ```
-   Default: `admin@lockin.ac.id` / `admin123`. Kredensial lain:
-   ```bash
-   php tools/make_admin.php "Nama Admin" admin@kampus.ac.id ADMIN002 passwordbaru
-   ```
-5. Buka browser:
+   *(Atau melalui phpMyAdmin dengan mengimpor `database/schema.sql`.)*
+3. Buka browser:
    - Situs pengguna: `http://LockIn.com`
    - Panel admin: `http://LockIn.com/admin.html`
-6. Akun demo:
+4. Akun demo:
    - **User** — `andi@lockin.ac.id` / `password123` (juga `siti@lockin.ac.id`)
    - **Admin** — `admin@lockin.ac.id` / `admin123`
 
