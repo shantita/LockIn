@@ -7,26 +7,36 @@
    ============================================================ */
 
 :root {
-  /* Warm neutral ramp — surfaces stay grey-warm, never coloured */
-  --bg: #f7f4ee;
-  --surface: #fdfbf7;
-  --surface-alt: #efe9df;
-  --surface-raised: #efe9df;
+  /* Warm stone ramp — richer contrast between page canvas and paper cards */
+  --bg: #e9e2d6;
+  --surface: #faf7f2;
+  --surface-alt: #ddd4c5;
+  --surface-raised: #ddd4c5;
+
+  /* Dark painted-steel band for header, hero, and footer */
+  --steel: #1c1915;
+  --steel-raised: #26211c;
+  --steel-border: rgba(245, 240, 230, 0.14);
+  --steel-border-strong: rgba(245, 240, 230, 0.28);
+  --steel-text: #f5f0e6;
+  --steel-muted: #c2b8a8;
+  --steel-accent: #e09f2d;
+  --steel-accent-hover: #eaad3d;
 
   /* Three text roles, nothing between them.
-     muted tuned to 4.6:1 on --bg so 13px labels still pass AA */
+     muted tuned to >= 5.0:1 on --bg and --surface-alt */
   --text: #1f1b16;
-  --text-secondary: #554c41;
-  --text-muted: #6b6154;
+  --text-secondary: #4a4238;
+  --text-muted: #5e5448;
 
-  /* Hairlines are the text colour at 8 to 10% */
-  --border: rgba(31, 27, 22, 0.1);
-  --border-strong: rgba(31, 27, 22, 0.16);
+  /* Hairlines are the text colour at 11 to 18% */
+  --border: rgba(31, 27, 22, 0.12);
+  --border-strong: rgba(31, 27, 22, 0.2);
 
-  /* One accent: brass. 5.1:1 on the page, 5.6:1 under white text */
-  --accent: #965a05;
-  --accent-hover: #7c4a04;
-  --accent-soft: rgba(150, 90, 5, 0.08);
+  /* One accent: brass. >= 4.5:1 on --bg, --surface, and --accent-soft */
+  --accent: #7e4b04;
+  --accent-hover: #653c03;
+  --accent-soft: rgba(126, 75, 4, 0.1);
 
   /* Semantic colours, toned to sit inside the warm ramp */
   --success: #2f7a4a;
@@ -148,8 +158,9 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: var(--steel);
+  color: var(--steel-text);
+  border-bottom: 1px solid var(--steel-border);
 }
 
 .header-inner {
@@ -184,11 +195,12 @@ textarea {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--steel-text);
 }
 
 .brand-text small {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--steel-muted);
 }
 
 .nav-toggle {
@@ -197,7 +209,7 @@ textarea {
   gap: 4px;
   padding: 8px;
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--steel-border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -206,7 +218,7 @@ textarea {
   display: block;
   width: 20px;
   height: 2px;
-  background: var(--text);
+  background: var(--steel-text);
   border-radius: 1px;
 }
 
@@ -228,7 +240,7 @@ textarea {
 .nav-link {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--steel-muted);
   padding: 4px 0;
   border-bottom: 1px solid transparent;
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
@@ -236,8 +248,8 @@ textarea {
 
 .nav-link:hover,
 .nav-link:focus-visible {
-  color: var(--text);
-  border-bottom-color: var(--text);
+  color: var(--steel-text);
+  border-bottom-color: var(--steel-accent);
 }
 
 .auth-nav {
@@ -262,12 +274,13 @@ textarea {
 .user-name {
   font-weight: 500;
   font-size: 14px;
+  color: var(--steel-text);
 }
 
 .user-nim {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--steel-muted);
 }
 
 .user-chip {
@@ -275,17 +288,47 @@ textarea {
   flex-direction: column;
   line-height: 1.25;
   text-align: right;
+  color: var(--steel-text);
 }
 
 .user-chip strong {
   font-size: 14px;
   font-weight: 500;
+  color: var(--steel-text);
+}
+
+.site-header .btn-outline,
+.hero .btn-outline {
+  background: transparent;
+  color: var(--steel-text);
+  border-color: var(--steel-border-strong);
+}
+
+.site-header .btn-outline:hover:not(:disabled),
+.hero .btn-outline:hover:not(:disabled) {
+  background: var(--steel-raised);
+  border-color: var(--steel-muted);
+}
+
+.site-header .btn-primary,
+.hero .btn-primary,
+.hero .btn-secondary {
+  background: var(--steel-accent);
+  color: var(--steel);
+  border-color: var(--steel-accent);
+}
+
+.site-header .btn-primary:hover:not(:disabled),
+.hero .btn-primary:hover:not(:disabled),
+.hero .btn-secondary:hover:not(:disabled) {
+  background: var(--steel-accent-hover);
+  border-color: var(--steel-accent-hover);
 }
 
 .user-chip small {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--steel-muted);
 }
 
 /* ============ Buttons ============ */
@@ -403,8 +446,9 @@ textarea {
 /* ============ Hero ============ */
 
 .hero {
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: var(--steel);
+  color: var(--steel-text);
+  border-bottom: 1px solid var(--steel-border);
   padding: 64px 0 56px;
 }
 
@@ -420,7 +464,7 @@ textarea {
   display: block;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--steel-accent);
   margin-bottom: 20px;
 }
 
@@ -431,10 +475,11 @@ textarea {
   line-height: 1.1;
   margin-bottom: 20px;
   max-width: 20ch;
+  color: var(--steel-text);
 }
 
 .hero-copy p {
-  color: var(--text-secondary);
+  color: var(--steel-muted);
   font-size: 16px;
   max-width: 46ch;
   margin-bottom: 32px;
@@ -450,14 +495,17 @@ textarea {
 .hero-stats {
   display: grid;
   gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
+  background: var(--steel-border-strong);
+  border: 1px solid var(--steel-border-strong);
   border-radius: var(--radius-card);
   overflow: hidden;
+  max-width: 420px;
+  width: 100%;
+  justify-self: end;
 }
 
 .stat-box {
-  background: var(--surface);
+  background: var(--steel-raised);
   padding: 20px 24px;
   display: flex;
   align-items: baseline;
@@ -467,7 +515,7 @@ textarea {
 
 .stat-box .stat-label {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--steel-muted);
   margin: 0;
   font-weight: 400;
 }
@@ -479,11 +527,19 @@ textarea {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: var(--steel-text);
 }
 
 .stat-box:first-child .stat-value {
-  color: var(--accent);
+  color: var(--steel-accent);
+}
+
+.stat-box .text-success {
+  color: #5ec282;
+}
+
+.stat-box .text-muted {
+  color: var(--steel-muted);
 }
 
 .text-success {
@@ -1062,9 +1118,9 @@ textarea {
 /* ============ Footer ============ */
 
 .site-footer {
-  background: var(--surface-alt);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
+  background: var(--steel);
+  border-top: 1px solid var(--steel-border);
+  color: var(--steel-muted);
   padding: 24px 0;
   font-size: 13px;
 }
@@ -1460,8 +1516,8 @@ body.modal-open {
     top: 64px;
     left: 0;
     right: 0;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    background: var(--steel);
+    border-bottom: 1px solid var(--steel-border);
     padding: 16px 24px 24px;
     flex-direction: column;
     align-items: stretch;
@@ -1484,7 +1540,7 @@ body.modal-open {
   }
 
   .auth-nav {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--steel-border);
     padding-top: 16px;
   }
 
