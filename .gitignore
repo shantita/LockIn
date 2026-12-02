@@ -1,0 +1,15 @@
+# Abaikan output graphify
+graphify-out/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Log & sementara
+*.log
+
+# Kredensial database / hosting — JANGAN pernah di-commit
+api/config.local.php
