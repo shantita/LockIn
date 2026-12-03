@@ -596,10 +596,14 @@
     const btn = document.getElementById("btn-submit-login");
     btn.disabled = true;
     try {
-      await apiFetch("auth.php?action=login", {
+      const res = await apiFetch("auth.php?action=login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      if (res.data?.role === "admin") {
+        window.location.href = "admin.html";
+        return;
+      }
       closeModal("auth-modal");
       document.getElementById("login-form").reset();
       await loadMe();

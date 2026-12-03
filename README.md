@@ -1,6 +1,6 @@
 # LockIn — Sistem Informasi Penyewaan Loker Kampus
 
-Aplikasi web full-stack native (**HTML5, CSS3, Vanilla JavaScript, PHP PDO, dan MySQL**) untuk pemesanan dan manajemen sewa loker kampus secara mandiri, dibangun tanpa PHP framework maupun CSS framework sesuai ketentuan Tugas Akhir / Sumatif **IF220603 Pemrograman Web**.
+Aplikasi web full-stack native (**HTML5, CSS3, Vanilla JavaScript, PHP mysqli, dan MySQL**) untuk pemesanan dan manajemen sewa loker kampus secara mandiri, dibangun tanpa PHP framework maupun CSS framework sesuai ketentuan Tugas Akhir / Sumatif **IF220603 Pemrograman Web**.
 
 ## Tim Pengembang (Kelompok)
 - **Inas Tsabitah Dien (2510101005)** — Back-End Developer & Database Designer
@@ -10,7 +10,7 @@ Aplikasi web full-stack native (**HTML5, CSS3, Vanilla JavaScript, PHP PDO, dan 
 ```text
 lockin/
 ├── api/
-│   ├── config.php       # Koneksi PDO MySQL, session, helper JSON & auth
+│   ├── config.php       # Koneksi mysqli MySQL, session, helper JSON & auth
 │   ├── auth.php         # Registrasi, login, logout, cek sesi (?action=me)
 │   ├── locations.php    # Daftar zona lokasi & jumlah loker tersedia/terisi
 │   ├── lockers.php      # Daftar loker (user hanya melihat yang berstatus kosong)
@@ -58,7 +58,7 @@ lockin/
 8. **Perpanjangan & Pengosongan Manual**: `POST admin.php?action=extend` (body `id`, `tambah_durasi`) memperpanjang sewa aktif atas nama user — `tanggal_selesai` digeser dan `total_biaya` dihitung ulang dengan tarif loker. `POST admin.php?action=return` (body `id`, `alasan`) menandai sewa `selesai` + `tanggal_dikembalikan` dan mengosongkan loker. `GET admin.php?action=active` menyertakan `is_overdue`, `hari_terlambat`, `sisa_hari`, dan email penyewa, sehingga admin bisa menghubungi user untuk menanyakan perpanjangan sebelum mengosongkan. User tetap dapat memperpanjang sendiri dari halaman utama selama sewa masih `aktif`.
 9. **Ketersediaan Real-time**: `GET lockers.php` hanya mengembalikan loker berstatus `kosong`. Begitu user mengajukan sewa, kartu loker **hilang** dari tampilan user; setelah dikembalikan (oleh user atau admin), kartu **muncul kembali**. Penyaringan ini dipaksa di server: parameter `?status=` dan `?include_all=1` hanya dihormati bila sesi ber-role `admin`.
 10. **Riwayat Sewa Bersifat Privat**: `GET read.php` memakai `WHERE r.user_id = ?` dari sesi, sehingga user hanya melihat sewa miliknya sendiri. `update.php` dan `delete.php` juga menyertakan `AND user_id = ?` pada `SELECT ... FOR UPDATE`, jadi percobaan mengubah/menghapus sewa milik user lain dijawab `404`. Riwayat global hanya tersedia di panel admin (`admin.php?action=all`).
-11. **Keamanan Dasar**: Hashing password, PDO *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
+11. **Keamanan Dasar**: Hashing password, mysqli *prepared statements* (anti SQL Injection), validasi input sisi klien & server, sanitasi output DOM (`escapeHtml`) untuk mencegah XSS, serta pembatasan endpoint admin berbasis role sesi.
 
 ## Cara Instalasi & Menjalankan Secara Lokal (XAMPP)
 1. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel.

@@ -92,8 +92,8 @@ function parse_locker_input(array $input, bool $requireAll): array
 
 if ($method === 'GET') {
     if ($action === 'locations') {
-        $stmt = $pdo->query('SELECT id, nama_zona FROM locations ORDER BY id ASC');
-        $rows = $stmt->fetchAll();
+        $stmt = db_query('SELECT id, nama_zona FROM locations ORDER BY id ASC');
+        $rows = db_fetch_all($stmt);
         foreach ($rows as &$r) {
             $r['id'] = (int) $r['id'];
         }
@@ -126,8 +126,8 @@ if ($method === 'GET') {
             LEFT JOIN users u ON u.id = r.user_id
             ORDER BY l.location_id ASC, l.nomor_loker ASC
         ";
-        $stmt = $pdo->query($sql);
-        $rows = $stmt->fetchAll();
+        $stmt = db_query($sql);
+        $rows = db_fetch_all($stmt);
 
         foreach ($rows as &$row) {
             $row['id'] = (int) $row['id'];
@@ -159,33 +159,31 @@ if ($action === 'create') {
         json_response(false, implode(' ', $errors), null, 422);
     }
 
-    $locCheck = $pdo->prepare('SELECT id FROM locations WHERE id = ? LIMIT 1');
-    $locCheck->execute([$data['location_id']]);
-    if (!$locCheck->fetch()) {
+    $locCheck = db_query('SELECT id FROM locations WHERE id = ? LIMIT 1', [$data['location_id']]);
+    if (!db_fetch_one($locCheck)) {
         json_response(false, 'Zona lokasi tidak ditemukan.', null, 404);
     }
 
     try {
-        $stmt = $pdo->prepare(
+        $stmt = db_query(
             "INSERT INTO lockers (location_id, nomor_loker, ukuran, tarif_harian, tarif_mingguan, status)
              VALUES (?, ?, ?, ?, ?, 'kosong')"
-        );
-        $stmt->execute([
+        , [
             $data['location_id'],
             $data['nomor_loker'],
             $data['ukuran'],
             $data['tarif_harian'],
             $data['tarif_mingguan'],
         ]);
-        $newId = (int) $pdo->lastInsertId();
+        $newId = (int) $conn->insert_id;
 
         json_response(true, 'Loker baru ditambahkan.', [
             'id' => $newId,
             'nomor_loker' => $data['nomor_loker'],
             'status' => 'kosong',
         ], 201);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === 1062) {
             json_response(false, 'Nomor loker sudah dipakai di zona tersebut.', null, 409);
         }
         json_response(false, 'Gagal menambahkan loker.', null, 500);
@@ -207,16 +205,14 @@ if ($action === 'update') {
         json_response(false, 'Tidak ada field yang diubah.', null, 422);
     }
 
-    $exists = $pdo->prepare('SELECT id FROM lockers WHERE id = ? LIMIT 1');
-    $exists->execute([$lockerId]);
-    if (!$exists->fetch()) {
+    $exists = db_query('SELECT id FROM lockers WHERE id = ? LIMIT 1', [$lockerId]);
+    if (!db_fetch_one($exists)) {
         json_response(false, 'Loker tidak ditemukan.', null, 404);
     }
 
     if (isset($data['location_id'])) {
-        $locCheck = $pdo->prepare('SELECT id FROM locations WHERE id = ? LIMIT 1');
-        $locCheck->execute([$data['location_id']]);
-        if (!$locCheck->fetch()) {
+        $locCheck = db_query('SELECT id FROM locations WHERE id = ? LIMIT 1', [$data['location_id']]);
+        if (!db_fetch_one($locCheck)) {
             json_response(false, 'Zona lokasi tidak ditemukan.', null, 404);
         }
     }
@@ -226,11 +222,10 @@ if ($action === 'update') {
     $params[] = $lockerId;
 
     try {
-        $stmt = $pdo->prepare("UPDATE lockers SET {$set} WHERE id = ?");
-        $stmt->execute($params);
+        $stmt = db_query("UPDATE lockers SET {$set} WHERE id = ?", $params);
         json_response(true, 'Data loker diperbarui.', ['id' => $lockerId]);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === 1062) {
             json_response(false, 'Nomor loker sudah dipakai di zona tersebut.', null, 409);
         }
         json_response(false, 'Gagal memperbarui loker.', null, 500);
@@ -244,38 +239,33 @@ if ($action === 'delete') {
     }
 
     try {
-        $pdo->beginTransaction();
+        $conn->begin_transaction();
 
-        $stmt = $pdo->prepare('SELECT id, nomor_loker FROM lockers WHERE id = ? FOR UPDATE');
-        $stmt->execute([$lockerId]);
-        $locker = $stmt->fetch();
+        $stmt = db_query('SELECT id, nomor_loker FROM lockers WHERE id = ? FOR UPDATE', [$lockerId]);
+        $locker = db_fetch_one($stmt);
 
         if (!$locker) {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Loker tidak ditemukan.', null, 404);
         }
 
         // Cegah hapus bila masih ada sewa aktif / pengajuan menunggu.
-        $busy = $pdo->prepare("SELECT COUNT(*) FROM rentals WHERE locker_id = ? AND status IN ('menunggu','aktif')");
-        $busy->execute([$lockerId]);
-        if ((int) $busy->fetchColumn() > 0) {
-            $pdo->rollBack();
+        $busy = db_query("SELECT COUNT(*) FROM rentals WHERE locker_id = ? AND status IN ('menunggu','aktif')", [$lockerId]);
+        if ((int) db_fetch_value($busy) > 0) {
+            $conn->rollback();
             json_response(false, 'Loker masih dipakai sewa aktif atau pengajuan. Kosongkan dulu sebelum dihapus.', null, 409);
         }
 
         // Riwayat selesai/ditolak ikut terhapus karena FK rentals -> lockers RESTRICT.
-        $pdo->prepare("DELETE FROM rentals WHERE locker_id = ? AND status IN ('selesai','ditolak')")
-            ->execute([$lockerId]);
+        db_query("DELETE FROM rentals WHERE locker_id = ? AND status IN ('selesai','ditolak')", [$lockerId]);
 
-        $pdo->prepare('DELETE FROM lockers WHERE id = ?')->execute([$lockerId]);
+        db_query('DELETE FROM lockers WHERE id = ?', [$lockerId]);
 
-        $pdo->commit();
+        $conn->commit();
 
         json_response(true, 'Loker dihapus.', ['id' => $lockerId, 'nomor_loker' => $locker['nomor_loker']]);
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
+        $conn->rollback();
         json_response(false, 'Gagal menghapus loker.', null, 500);
     }
 }
@@ -287,44 +277,41 @@ if ($action === 'release') {
     }
 
     try {
-        $pdo->beginTransaction();
+        $conn->begin_transaction();
 
-        $stmt = $pdo->prepare('SELECT id, nomor_loker, status FROM lockers WHERE id = ? FOR UPDATE');
-        $stmt->execute([$lockerId]);
-        $locker = $stmt->fetch();
+        $stmt = db_query('SELECT id, nomor_loker, status FROM lockers WHERE id = ? FOR UPDATE', [$lockerId]);
+        $locker = db_fetch_one($stmt);
 
         if (!$locker) {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Loker tidak ditemukan.', null, 404);
         }
 
         // Sewa aktif -> selesai (riwayat tetap tersimpan).
-        $aktif = $pdo->prepare(
+        $aktif = db_query(
             "UPDATE rentals
                 SET status = 'selesai',
                     tanggal_dikembalikan = NOW(),
                     approved_by = ?,
                     approved_at = COALESCE(approved_at, NOW())
               WHERE locker_id = ? AND status = 'aktif'"
-        );
-        $aktif->execute([$adminId, $lockerId]);
-        $jmlAktif = $aktif->rowCount();
+        , [$adminId, $lockerId]);
+        $jmlAktif = $aktif->affected_rows;
 
         // Pengajuan menunggu -> ditolak otomatis.
-        $menunggu = $pdo->prepare(
+        $menunggu = db_query(
             "UPDATE rentals
                 SET status = 'ditolak',
                     alasan_penolakan = 'Loker dikosongkan oleh admin.',
                     approved_by = ?,
                     approved_at = NOW()
               WHERE locker_id = ? AND status = 'menunggu'"
-        );
-        $menunggu->execute([$adminId, $lockerId]);
-        $jmlMenunggu = $menunggu->rowCount();
+        , [$adminId, $lockerId]);
+        $jmlMenunggu = $menunggu->affected_rows;
 
-        $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ?")->execute([$lockerId]);
+        db_query("UPDATE lockers SET status = 'kosong' WHERE id = ?", [$lockerId]);
 
-        $pdo->commit();
+        $conn->commit();
 
         $msg = 'Loker dikosongkan.';
         if ($jmlAktif > 0) {
@@ -342,9 +329,7 @@ if ($action === 'release') {
             'pengajuan_ditolak' => $jmlMenunggu,
         ]);
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
+        $conn->rollback();
         json_response(false, 'Gagal mengosongkan loker.', null, 500);
     }
 }
@@ -379,55 +364,49 @@ if ($action === 'bulk_create') {
     }
 
     try {
-        $pdo->beginTransaction();
+        $conn->begin_transaction();
 
         $locIds = array_values(array_unique(array_column($validated, 'location_id')));
         $ph = implode(',', array_fill(0, count($locIds), '?'));
-        $locStmt = $pdo->prepare("SELECT id FROM locations WHERE id IN ({$ph})");
-        $locStmt->execute($locIds);
-        $foundLocs = array_map('intval', array_column($locStmt->fetchAll(), 'id'));
+        $locStmt = db_query("SELECT id FROM locations WHERE id IN ({$ph})", $locIds);
+        $foundLocs = array_map('intval', array_column(db_fetch_all($locStmt), 'id'));
 
         $missing = array_diff($locIds, $foundLocs);
         if (!empty($missing)) {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Zona lokasi tidak ditemukan: ' . implode(', ', $missing), null, 404);
         }
 
-        $insert = $pdo->prepare(
-            "INSERT INTO lockers (location_id, nomor_loker, ukuran, tarif_harian, tarif_mingguan, status)
-             VALUES (?, ?, ?, ?, ?, 'kosong')"
-        );
-
         $createdIds = [];
         foreach ($validated as $d) {
-            $insert->execute([
-                $d['location_id'],
-                $d['nomor_loker'],
-                $d['ukuran'],
-                $d['tarif_harian'],
-                $d['tarif_mingguan'],
-            ]);
-            $createdIds[] = (int) $pdo->lastInsertId();
+            db_query(
+                "INSERT INTO lockers (location_id, nomor_loker, ukuran, tarif_harian, tarif_mingguan, status)
+                 VALUES (?, ?, ?, ?, ?, 'kosong')",
+                [
+                    $d['location_id'],
+                    $d['nomor_loker'],
+                    $d['ukuran'],
+                    $d['tarif_harian'],
+                    $d['tarif_mingguan'],
+                ]
+            );
+            $createdIds[] = (int) $conn->insert_id;
         }
 
-        $pdo->commit();
+        $conn->commit();
 
         json_response(true, count($createdIds) . ' loker berhasil ditambahkan.', [
             'created' => count($createdIds),
             'ids' => $createdIds,
         ], 201);
-    } catch (PDOException $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        if ($e->getCode() === '23000') {
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        if ($e->getCode() === 1062) {
             json_response(false, 'Ada nomor loker yang sudah dipakai di zona tersebut. Tidak ada yang ditambahkan.', null, 409);
         }
         json_response(false, 'Gagal menambahkan loker massal.', null, 500);
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
+        $conn->rollback();
         json_response(false, 'Gagal menambahkan loker massal.', null, 500);
     }
 }
@@ -452,44 +431,40 @@ if ($action === 'release_bulk') {
     $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
 
     try {
-        $pdo->beginTransaction();
+        $conn->begin_transaction();
 
         // Kunci semua loker terpilih sekaligus (urutan tetap agar tidak deadlock).
-        $lockStmt = $pdo->prepare("SELECT id, nomor_loker FROM lockers WHERE id IN ({$placeholders}) ORDER BY id FOR UPDATE");
-        $lockStmt->execute($cleanIds);
-        $found = $lockStmt->fetchAll();
+        $lockStmt = db_query("SELECT id, nomor_loker FROM lockers WHERE id IN ({$placeholders}) ORDER BY id FOR UPDATE", $cleanIds);
+        $found = db_fetch_all($lockStmt);
 
         if (count($found) !== count($cleanIds)) {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Sebagian loker tidak ditemukan. Muat ulang data lalu coba lagi.', null, 404);
         }
 
-        $aktif = $pdo->prepare(
+        $aktif = db_query(
             "UPDATE rentals
                 SET status = 'selesai',
                     tanggal_dikembalikan = NOW(),
                     approved_by = ?,
                     approved_at = COALESCE(approved_at, NOW())
               WHERE locker_id IN ({$placeholders}) AND status = 'aktif'"
-        );
-        $aktif->execute(array_merge([$adminId], $cleanIds));
-        $jmlAktif = $aktif->rowCount();
+        , array_merge([$adminId], $cleanIds));
+        $jmlAktif = $aktif->affected_rows;
 
-        $menunggu = $pdo->prepare(
+        $menunggu = db_query(
             "UPDATE rentals
                 SET status = 'ditolak',
                     alasan_penolakan = 'Loker dikosongkan oleh admin.',
                     approved_by = ?,
                     approved_at = NOW()
               WHERE locker_id IN ({$placeholders}) AND status = 'menunggu'"
-        );
-        $menunggu->execute(array_merge([$adminId], $cleanIds));
-        $jmlMenunggu = $menunggu->rowCount();
+        , array_merge([$adminId], $cleanIds));
+        $jmlMenunggu = $menunggu->affected_rows;
 
-        $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id IN ({$placeholders})")
-            ->execute($cleanIds);
+        db_query("UPDATE lockers SET status = 'kosong' WHERE id IN ({$placeholders})", $cleanIds);
 
-        $pdo->commit();
+        $conn->commit();
 
         $msg = count($cleanIds) . ' loker dikosongkan.';
         if ($jmlAktif > 0) {
@@ -505,9 +480,7 @@ if ($action === 'release_bulk') {
             'pengajuan_ditolak' => $jmlMenunggu,
         ]);
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
+        $conn->rollback();
         json_response(false, 'Gagal mengosongkan loker massal.', null, 500);
     }
 }
@@ -532,39 +505,34 @@ if ($action === 'delete_bulk') {
     $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
 
     try {
-        $pdo->beginTransaction();
+        $conn->begin_transaction();
 
-        $lockStmt = $pdo->prepare("SELECT id FROM lockers WHERE id IN ({$placeholders}) ORDER BY id FOR UPDATE");
-        $lockStmt->execute($cleanIds);
-        $found = $lockStmt->fetchAll();
+        $lockStmt = db_query("SELECT id FROM lockers WHERE id IN ({$placeholders}) ORDER BY id FOR UPDATE", $cleanIds);
+        $found = db_fetch_all($lockStmt);
 
         if (count($found) !== count($cleanIds)) {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Sebagian loker tidak ditemukan. Muat ulang data lalu coba lagi.', null, 404);
         }
 
         // Tolak seluruh operasi bila salah satu loker masih dipakai.
-        $busy = $pdo->prepare(
+        $busy = db_query(
             "SELECT COUNT(*) FROM rentals WHERE locker_id IN ({$placeholders}) AND status IN ('menunggu','aktif')"
-        );
-        $busy->execute($cleanIds);
-        if ((int) $busy->fetchColumn() > 0) {
-            $pdo->rollBack();
+        , $cleanIds);
+        if ((int) db_fetch_value($busy) > 0) {
+            $conn->rollback();
             json_response(false, 'Ada loker terpilih yang masih punya sewa aktif atau pengajuan. Kosongkan dulu.', null, 409);
         }
 
-        $pdo->prepare("DELETE FROM rentals WHERE locker_id IN ({$placeholders}) AND status IN ('selesai','ditolak')")
-            ->execute($cleanIds);
+        db_query("DELETE FROM rentals WHERE locker_id IN ({$placeholders}) AND status IN ('selesai','ditolak')", $cleanIds);
 
-        $pdo->prepare("DELETE FROM lockers WHERE id IN ({$placeholders})")->execute($cleanIds);
+        db_query("DELETE FROM lockers WHERE id IN ({$placeholders})", $cleanIds);
 
-        $pdo->commit();
+        $conn->commit();
 
         json_response(true, count($cleanIds) . ' loker dihapus.', ['lokers' => count($cleanIds)]);
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
+        $conn->rollback();
         json_response(false, 'Gagal menghapus loker massal.', null, 500);
     }
 }

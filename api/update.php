@@ -19,9 +19,9 @@ if ($tambahDurasi === false || $tambahDurasi < 1) {
 }
 
 try {
-    $pdo->beginTransaction();
+    $conn->begin_transaction();
 
-    $stmt = $pdo->prepare(
+    $stmt = db_query(
         "SELECT
             r.id,
             r.user_id,
@@ -38,17 +38,16 @@ try {
          INNER JOIN lockers l ON l.id = r.locker_id
          WHERE r.id = ? AND r.user_id = ?
          FOR UPDATE"
-    );
-    $stmt->execute([$rentalId, $userId]);
-    $rental = $stmt->fetch();
+    , [$rentalId, $userId]);
+    $rental = db_fetch_one($stmt);
 
     if (!$rental) {
-        $pdo->rollBack();
+        $conn->rollback();
         json_response(false, 'Data sewa tidak ditemukan.', null, 404);
     }
 
     if ($rental['status'] !== 'aktif') {
-        $pdo->rollBack();
+        $conn->rollback();
         json_response(false, 'Hanya sewa aktif yang dapat diperpanjang.', null, 409);
     }
 
@@ -63,10 +62,9 @@ try {
         : (int) $rental['tarif_harian'];
     $newTotalBiaya = $tarif * $newJumlahDurasi;
 
-    $updateStmt = $pdo->prepare(
+    $updateStmt = db_query(
         'UPDATE rentals SET jumlah_durasi = ?, tanggal_selesai = ?, total_biaya = ? WHERE id = ? AND user_id = ?'
-    );
-    $updateStmt->execute([
+    , [
         $newJumlahDurasi,
         $newTanggalSelesai,
         $newTotalBiaya,
@@ -74,7 +72,7 @@ try {
         $userId,
     ]);
 
-    $pdo->commit();
+    $conn->commit();
 
     json_response(true, 'Sewa loker berhasil diperpanjang.', [
         'id' => $rentalId,
@@ -87,8 +85,6 @@ try {
         'status' => $rental['status'],
     ]);
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    $conn->rollback();
     json_response(false, 'Gagal memperpanjang sewa loker.', null, 500);
 }

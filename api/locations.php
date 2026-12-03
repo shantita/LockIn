@@ -20,8 +20,8 @@ $sql = "
     ORDER BY loc.id ASC
 ";
 
-$stmt = $pdo->query($sql);
-$rows = $stmt->fetchAll();
+$stmt = db_query($sql);
+$rows = db_fetch_all($stmt);
 
 foreach ($rows as &$row) {
     $row['id'] = (int) $row['id'];

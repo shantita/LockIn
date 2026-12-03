@@ -1,6 +1,6 @@
 <?php
 /**
- * config.php — konfigurasi global, koneksi PDO, dan helper JSON.
+ * config.php — konfigurasi database mysqli dan helper JSON.
  * Native PHP, tanpa framework.
  */
 
@@ -44,17 +44,15 @@ const DB_USER    = 'root';
 const DB_PASS    = '';
 const DB_CHARSET = 'utf8mb4';
 
-$pdo = null;
+$conn = null;
 
 try {
-    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', DB_HOST, DB_NAME, DB_CHARSET);
-    $pdo = new PDO($dsn, DB_USER, DB_PASS, [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
-        PDO::ATTR_STRINGIFY_FETCHES  => false,
-    ]);
-} catch (PDOException $e) {
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $conn = mysqli_init();
+    $conn->options(MYSQLI_OPT_INT_AND_FLOAT_NATIVE, true);
+    $conn->real_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    $conn->set_charset(DB_CHARSET);
+} catch (mysqli_sql_exception $e) {
     http_response_code(500);
     echo json_encode([
         'success' => false,
@@ -62,6 +60,50 @@ try {
         'data'    => null,
     ], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+function db_query(string $sql, array $params = []): mysqli_stmt
+{
+    global $conn;
+
+    $stmt = $conn->prepare($sql);
+    if ($params !== []) {
+        $types = '';
+        foreach ($params as $param) {
+            $types .= is_int($param) ? 'i' : (is_float($param) ? 'd' : 's');
+        }
+
+        $values = array_values($params);
+        $references = [];
+        foreach ($values as $key => &$value) {
+            $references[$key] = &$value;
+        }
+        $stmt->bind_param($types, ...$references);
+    }
+
+    $stmt->execute();
+    return $stmt;
+}
+
+function db_fetch_one(mysqli_stmt $stmt): ?array
+{
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $row ?: null;
+}
+
+function db_fetch_all(mysqli_stmt $stmt): array
+{
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $rows;
+}
+
+function db_fetch_value(mysqli_stmt $stmt): mixed
+{
+    $row = $stmt->get_result()->fetch_row();
+    $stmt->close();
+    return $row[0] ?? null;
 }
 
 // ---------- Helpers ----------
@@ -124,8 +166,6 @@ function require_auth(): int
  */
 function current_user(): ?array
 {
-    global $pdo;
-
     if (empty($_SESSION['user_id'])) {
         return null;
     }
@@ -138,9 +178,8 @@ function current_user(): ?array
         return $cached;
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1');
-    $stmt->execute([$id]);
-    $user = $stmt->fetch();
+    $stmt = db_query('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1', [$id]);
+    $user = db_fetch_one($stmt);
 
     if (!$user) {
         return null;

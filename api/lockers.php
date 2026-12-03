@@ -58,9 +58,8 @@ if (!empty($conditions)) {
 
 $sql .= ' ORDER BY l.location_id ASC, l.nomor_loker ASC';
 
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$rows = $stmt->fetchAll();
+$stmt = db_query($sql, $params);
+$rows = db_fetch_all($stmt);
 
 foreach ($rows as &$row) {
     $row['id'] = (int) $row['id'];

@@ -34,9 +34,8 @@ $sql = "
     ORDER BY r.created_at DESC, r.id DESC
 ";
 
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$userId]);
-$rows = $stmt->fetchAll();
+$stmt = db_query($sql, [$userId]);
+$rows = db_fetch_all($stmt);
 
 $today = date('Y-m-d');
 

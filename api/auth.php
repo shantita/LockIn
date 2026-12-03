@@ -11,9 +11,8 @@ if ($method === 'GET' && $action === 'me') {
         json_response(true, 'Belum login.', null);
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1');
-    $stmt->execute([(int) $_SESSION['user_id']]);
-    $user = $stmt->fetch();
+    $stmt = db_query('SELECT id, nama, email, nim_nis, role, created_at FROM users WHERE id = ? LIMIT 1', [(int) $_SESSION['user_id']]);
+    $user = db_fetch_one($stmt);
 
     if (!$user) {
         $_SESSION = [];
@@ -50,9 +49,8 @@ if ($action === 'register') {
     }
 
     try {
-        $check = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-        $check->execute([$email]);
-        if ($check->fetch()) {
+        $check = db_query('SELECT id FROM users WHERE email = ? LIMIT 1', [$email]);
+        if (db_fetch_one($check)) {
             json_response(false, 'Email sudah terdaftar.', null, 409);
         }
 
@@ -61,9 +59,8 @@ if ($action === 'register') {
             throw new RuntimeException('Gagal mengenkripsi password.');
         }
 
-        $stmt = $pdo->prepare('INSERT INTO users (nama, email, nim_nis, password) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$nama, $email, $nimNis, $hash]);
-        $id = (int) $pdo->lastInsertId();
+        $stmt = db_query('INSERT INTO users (nama, email, nim_nis, password) VALUES (?, ?, ?, ?)', [$nama, $email, $nimNis, $hash]);
+        $id = (int) $conn->insert_id;
 
         session_regenerate_id(true);
         $_SESSION['user_id'] = $id;
@@ -74,8 +71,8 @@ if ($action === 'register') {
             'email' => $email,
             'nim_nis' => $nimNis,
         ], 201);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === 1062) {
             json_response(false, 'Email sudah terdaftar.', null, 409);
         }
         json_response(false, 'Registrasi gagal.', null, 500);
@@ -93,17 +90,15 @@ if ($action === 'login') {
         json_response(false, 'Format email tidak valid.', null, 422);
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama, email, nim_nis, role, password, created_at FROM users WHERE email = ? LIMIT 1');
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
+    $stmt = db_query('SELECT id, nama, email, nim_nis, role, password, created_at FROM users WHERE email = ? LIMIT 1', [$email]);
+    $user = db_fetch_one($stmt);
 
     if (!$user || !password_verify($password, $user['password'])) {
         json_response(false, 'Email atau password salah.', null, 401);
     }
 
     if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
-        $rehash = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
-        $rehash->execute([password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
+        $rehash = db_query('UPDATE users SET password = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
     }
 
     session_regenerate_id(true);

@@ -23,19 +23,18 @@ if ($rentalId === false || $rentalId <= 0) {
 }
 
 try {
-    $pdo->beginTransaction();
+    $conn->begin_transaction();
 
-    $stmt = $pdo->prepare(
+    $stmt = db_query(
         'SELECT id, user_id, locker_id, status, tanggal_dikembalikan
            FROM rentals
           WHERE id = ? AND user_id = ?
           FOR UPDATE'
-    );
-    $stmt->execute([$rentalId, $userId]);
-    $rental = $stmt->fetch();
+    , [$rentalId, $userId]);
+    $rental = db_fetch_one($stmt);
 
     if (!$rental) {
-        $pdo->rollBack();
+        $conn->rollback();
         json_response(false, 'Data sewa tidak ditemukan.', null, 404);
     }
 
@@ -43,30 +42,27 @@ try {
 
     if ($mode === 'return') {
         if ($rental['status'] === 'selesai') {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Sewa ini sudah dikembalikan sebelumnya.', null, 409);
         }
         if ($rental['status'] !== 'aktif') {
-            $pdo->rollBack();
+            $conn->rollback();
             json_response(false, 'Hanya sewa berstatus aktif yang bisa dikembalikan.', null, 409);
         }
 
-        $returnStmt = $pdo->prepare(
+        $returnStmt = db_query(
             "UPDATE rentals
                 SET status = 'selesai',
                     tanggal_dikembalikan = NOW()
               WHERE id = ? AND user_id = ?"
-        );
-        $returnStmt->execute([$rentalId, $userId]);
+        , [$rentalId, $userId]);
 
-        $updateLocker = $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ?");
-        $updateLocker->execute([$lockerId]);
+        $updateLocker = db_query("UPDATE lockers SET status = 'kosong' WHERE id = ?", [$lockerId]);
 
-        $pdo->commit();
+        $conn->commit();
 
-        $fetch = $pdo->prepare('SELECT tanggal_dikembalikan FROM rentals WHERE id = ? LIMIT 1');
-        $fetch->execute([$rentalId]);
-        $returnedAt = $fetch->fetchColumn();
+        $fetch = db_query('SELECT tanggal_dikembalikan FROM rentals WHERE id = ? LIMIT 1', [$rentalId]);
+        $returnedAt = db_fetch_value($fetch);
 
         json_response(true, 'Loker berhasil dikembalikan. Sewa ditandai selesai.', [
             'id' => $rentalId,
@@ -78,27 +74,22 @@ try {
 
     // mode === 'delete' -> hapus permanen riwayat
     if ($rental['status'] === 'aktif') {
-        $updateLocker = $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ?");
-        $updateLocker->execute([$lockerId]);
+        $updateLocker = db_query("UPDATE lockers SET status = 'kosong' WHERE id = ?", [$lockerId]);
     }
     if ($rental['status'] === 'menunggu') {
         // Pengajuan yang belum diproses admin: batalkan dan lepaskan loker.
-        $updateLocker = $pdo->prepare("UPDATE lockers SET status = 'kosong' WHERE id = ? AND status = 'dipesan'");
-        $updateLocker->execute([$lockerId]);
+        $updateLocker = db_query("UPDATE lockers SET status = 'kosong' WHERE id = ? AND status = 'dipesan'", [$lockerId]);
     }
 
-    $deleteStmt = $pdo->prepare('DELETE FROM rentals WHERE id = ? AND user_id = ?');
-    $deleteStmt->execute([$rentalId, $userId]);
+    $deleteStmt = db_query('DELETE FROM rentals WHERE id = ? AND user_id = ?', [$rentalId, $userId]);
 
-    $pdo->commit();
+    $conn->commit();
 
     json_response(true, 'Riwayat sewa berhasil dihapus permanen.', [
         'id' => $rentalId,
         'locker_id' => $lockerId,
     ]);
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    $conn->rollback();
     json_response(false, 'Gagal memproses data sewa.', null, 500);
 }

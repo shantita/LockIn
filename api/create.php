@@ -27,19 +27,18 @@ if (!is_valid_date($tanggalMulai)) {
 }
 
 try {
-    $pdo->beginTransaction();
+    $conn->begin_transaction();
 
-    $lockStmt = $pdo->prepare('SELECT id, nomor_loker, tarif_harian, tarif_mingguan, status FROM lockers WHERE id = ? FOR UPDATE');
-    $lockStmt->execute([$lockerId]);
-    $locker = $lockStmt->fetch();
+    $lockStmt = db_query('SELECT id, nomor_loker, tarif_harian, tarif_mingguan, status FROM lockers WHERE id = ? FOR UPDATE', [$lockerId]);
+    $locker = db_fetch_one($lockStmt);
 
     if (!$locker) {
-        $pdo->rollBack();
+        $conn->rollback();
         json_response(false, 'Loker tidak ditemukan.', null, 404);
     }
 
     if ($locker['status'] !== 'kosong') {
-        $pdo->rollBack();
+        $conn->rollback();
         json_response(false, 'Loker sedang tidak tersedia. Pilih loker lain.', null, 409);
     }
 
@@ -53,11 +52,10 @@ try {
         : (int) $locker['tarif_harian'];
     $totalBiaya = $tarif * $jumlahDurasi;
 
-    $insertStmt = $pdo->prepare(
+    $insertStmt = db_query(
         "INSERT INTO rentals (user_id, locker_id, paket, jumlah_durasi, tanggal_mulai, tanggal_selesai, total_biaya, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'menunggu')"
-    );
-    $insertStmt->execute([
+    , [
         $userId,
         $lockerId,
         $paket,
@@ -66,13 +64,12 @@ try {
         $tanggalSelesai,
         $totalBiaya,
     ]);
-    $rentalId = (int) $pdo->lastInsertId();
+    $rentalId = (int) $conn->insert_id;
 
     // Loker ditahan sebagai 'dipesan' sampai admin menyetujui / menolak.
-    $updateLockerStmt = $pdo->prepare("UPDATE lockers SET status = 'dipesan' WHERE id = ?");
-    $updateLockerStmt->execute([$lockerId]);
+    $updateLockerStmt = db_query("UPDATE lockers SET status = 'dipesan' WHERE id = ?", [$lockerId]);
 
-    $pdo->commit();
+    $conn->commit();
 
     json_response(true, 'Pengajuan sewa terkirim. Menunggu persetujuan admin.', [
         'id' => $rentalId,
@@ -87,8 +84,6 @@ try {
         'status' => 'menunggu',
     ], 201);
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    $conn->rollback();
     json_response(false, 'Gagal membuat sewa loker.', null, 500);
 }
