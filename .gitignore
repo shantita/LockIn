@@ -10,3 +10,6 @@ desktop.ini
 
 # Log & sementara
 *.log
+
+# Kredensial database / hosting — JANGAN pernah di-commit
+api/config.local.php
