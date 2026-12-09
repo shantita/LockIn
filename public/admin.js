@@ -2,6 +2,7 @@
   "use strict";
 
   const API_BASE = "../api";
+  const PAGE_SIZE = 5;
 
   const state = {
     admin: null,
@@ -17,6 +18,8 @@
     releaseTargetId: null,
     lockerEditId: null,
     activeTab: "card-pending",
+    pages: { pending: 1, active: 1, lockers: 1, all: 1 },
+    selectedLockerIds: new Set(),
   };
 
   // ---------- Helpers ----------
@@ -166,6 +169,42 @@
     });
   }
 
+  function getPageRows(listName, rows) {
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    state.pages[listName] = Math.min(state.pages[listName], pageCount);
+    const start = (state.pages[listName] - 1) * PAGE_SIZE;
+    return rows.slice(start, start + PAGE_SIZE);
+  }
+
+  function renderPagination(containerId, listName, total) {
+    const container = document.getElementById(containerId);
+    const pageCount = Math.ceil(total / PAGE_SIZE);
+    if (pageCount <= 1) {
+      container.innerHTML = "";
+      container.classList.add("hidden");
+      return;
+    }
+
+    const page = state.pages[listName];
+    container.classList.remove("hidden");
+    container.innerHTML = `
+      <span class="pagination-summary">Halaman ${page} dari ${pageCount} · ${total} data</span>
+      <div class="pagination-controls">
+        <button type="button" class="btn btn-outline btn-sm" data-pagination-list="${listName}" data-page="${page - 1}" ${page === 1 ? "disabled" : ""} aria-label="Halaman sebelumnya">Sebelumnya</button>
+        <button type="button" class="btn btn-outline btn-sm" data-pagination-list="${listName}" data-page="${page + 1}" ${page === pageCount ? "disabled" : ""} aria-label="Halaman berikutnya">Berikutnya</button>
+      </div>`;
+  }
+
+  function renderPage(listName) {
+    const renderers = {
+      pending: renderPending,
+      active: renderActive,
+      lockers: renderLockersTable,
+      all: renderAll,
+    };
+    renderers[listName]();
+  }
+
   function renderStats() {
     const el = document.getElementById("admin-stats");
     const s = state.stats;
@@ -210,6 +249,7 @@
     const caption = document.getElementById("pending-caption");
 
     if (!state.pending.length) {
+      renderPagination("pending-pagination", "pending", 0);
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
       caption.textContent = "Tidak ada pengajuan yang menunggu persetujuan.";
@@ -220,8 +260,10 @@
     empty.classList.add("hidden");
     wrap.classList.remove("hidden");
     caption.textContent = `${state.pending.length} pengajuan menunggu keputusan Anda.`;
+    const rows = getPageRows("pending", state.pending);
+    renderPagination("pending-pagination", "pending", state.pending.length);
 
-    tbody.innerHTML = state.pending
+    tbody.innerHTML = rows
       .map(
         (r) => `
       <tr data-id="${r.id}">
@@ -256,6 +298,7 @@
     const caption = document.getElementById("active-caption");
 
     if (!state.active.length) {
+      renderPagination("active-pagination", "active", 0);
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
       caption.textContent = "Belum ada sewa aktif.";
@@ -270,8 +313,10 @@
     caption.textContent = overdueCount
       ? `${state.active.length} sewa aktif — ${overdueCount} sudah jatuh tempo dan perlu ditindaklanjuti.`
       : `${state.active.length} sewa aktif, semua masih dalam masa sewa.`;
+    const rows = getPageRows("active", state.active);
+    renderPagination("active-pagination", "active", state.active.length);
 
-    tbody.innerHTML = state.active
+    tbody.innerHTML = rows
       .map((r) => {
         const overdue = r.is_overdue;
         const sisaCell = overdue
@@ -381,14 +426,17 @@
     const empty = document.getElementById("lockers-empty");
     const zoneFilter = document.getElementById("filter-locker-zone").value;
 
-    const rows = zoneFilter
+    const filteredRows = zoneFilter
       ? state.lockers.filter((l) => String(l.location_id) === String(zoneFilter))
       : state.lockers;
+    const rows = getPageRows("lockers", filteredRows);
+    renderPagination("lockers-pagination", "lockers", filteredRows.length);
 
-    if (!rows.length) {
+    if (!filteredRows.length) {
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
       tbody.innerHTML = "";
+      document.getElementById("check-all-lockers").checked = false;
       updateBulkButtons();
       return;
     }
@@ -408,6 +456,7 @@
       <tr data-id="${l.id}">
         <td class="col-check">
           <input type="checkbox" class="row-check" data-id="${l.id}"
+                 ${state.selectedLockerIds.has(l.id) ? "checked" : ""}
                  ${l.status === "kosong" ? "disabled" : ""}
                  aria-label="Pilih loker ${escapeHtml(l.nomor_loker)}">
         </td>
@@ -431,7 +480,9 @@
       )
       .join("");
 
-    document.getElementById("check-all-lockers").checked = false;
+    const selectableRows = rows.filter((l) => l.status !== "kosong");
+    document.getElementById("check-all-lockers").checked =
+      selectableRows.length > 0 && selectableRows.every((l) => state.selectedLockerIds.has(l.id));
     updateBulkButtons();
   }
 
@@ -443,6 +494,7 @@
     const empty = document.getElementById("all-empty");
 
     if (!state.all.length) {
+      renderPagination("all-pagination", "all", 0);
       wrap.classList.add("hidden");
       empty.classList.remove("hidden");
       tbody.innerHTML = "";
@@ -451,6 +503,8 @@
 
     empty.classList.add("hidden");
     wrap.classList.remove("hidden");
+    const rows = getPageRows("all", state.all);
+    renderPagination("all-pagination", "all", state.all.length);
 
     const badgeMap = {
       menunggu: "badge-pending",
@@ -459,7 +513,7 @@
       ditolak: "badge-rejected",
     };
 
-    tbody.innerHTML = state.all
+    tbody.innerHTML = rows
       .map(
         (r) => `
       <tr>
@@ -503,6 +557,12 @@
       tarif_harian: Number(l.tarif_harian),
       tarif_mingguan: Number(l.tarif_mingguan),
     }));
+    const selectableLockerIds = new Set(
+      state.lockers.filter((locker) => locker.status !== "kosong").map((locker) => locker.id)
+    );
+    state.selectedLockerIds = new Set(
+      Array.from(state.selectedLockerIds).filter((id) => selectableLockerIds.has(id))
+    );
     state.zones = zones.data || [];
 
     renderStats();
@@ -810,9 +870,7 @@
   // ---------- Actions: bulk ----------
 
   function getSelectedLockerIds() {
-    return Array.from(document.querySelectorAll(".row-check:checked:not(:disabled)")).map((el) =>
-      Number(el.dataset.id)
-    );
+    return Array.from(state.selectedLockerIds);
   }
 
   function updateBulkButtons() {
@@ -1088,18 +1146,40 @@
 
     // Tabel loker: checkbox
     document.getElementById("check-all-lockers").addEventListener("change", (e) => {
-      document.querySelectorAll(".row-check:not(:disabled)").forEach((cb) => {
+      document.querySelectorAll("#lockers-tbody .row-check:not(:disabled)").forEach((cb) => {
+        const id = Number(cb.dataset.id);
+        if (e.target.checked) state.selectedLockerIds.add(id);
+        else state.selectedLockerIds.delete(id);
         cb.checked = e.target.checked;
       });
       updateBulkButtons();
     });
 
     document.getElementById("lockers-tbody").addEventListener("change", (e) => {
-      if (e.target.classList.contains("row-check")) updateBulkButtons();
+      if (e.target.classList.contains("row-check")) {
+        const id = Number(e.target.dataset.id);
+        if (e.target.checked) state.selectedLockerIds.add(id);
+        else state.selectedLockerIds.delete(id);
+        const selectable = Array.from(document.querySelectorAll("#lockers-tbody .row-check:not(:disabled)"));
+        document.getElementById("check-all-lockers").checked =
+          selectable.length > 0 && selectable.every((checkbox) => checkbox.checked);
+        updateBulkButtons();
+      }
     });
 
-    document.getElementById("filter-locker-zone").addEventListener("change", renderLockersTable);
+    document.getElementById("filter-locker-zone").addEventListener("change", () => {
+      state.pages.lockers = 1;
+      renderLockersTable();
+    });
     document.getElementById("btn-bulk-delete").addEventListener("click", bulkDelete);
+
+    document.getElementById("admin-panel").addEventListener("click", (e) => {
+      const button = e.target.closest("button[data-pagination-list]");
+      if (!button || button.disabled) return;
+      const listName = button.dataset.paginationList;
+      state.pages[listName] = Number(button.dataset.page);
+      renderPage(listName);
+    });
 
     // Tab navigasi blok admin
     const tabsEl = document.getElementById("admin-tabs");

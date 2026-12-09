@@ -131,6 +131,24 @@
   margin-bottom: 16px;
 }
 
+.admin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.pagination-summary {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.pagination-controls {
+  display: flex;
+  gap: 8px;
+}
+
 .admin-filter {
   height: 32px;
   padding: 0 10px;
@@ -201,4 +219,3 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-
