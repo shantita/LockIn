@@ -1,0 +1,159 @@
+/* ============ Responsive ============ */
+
+@media (max-width: 1024px) {
+  .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .hero-copy h1 {
+    max-width: 26ch;
+  }
+
+  .rental-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .section {
+    padding: 48px 0;
+  }
+
+  .hero {
+    padding: 40px 0;
+  }
+
+  .admin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-toolbar .btn,
+  .admin-toolbar .admin-filter {
+    flex: 1 1 45%;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 64px;
+    left: 0;
+    right: 0;
+    background: var(--steel);
+    border-bottom: 1px solid var(--steel-border);
+    padding: 16px 24px 24px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .main-nav.open {
+    display: flex;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .nav-link {
+    padding: 8px 0;
+    border-bottom: none;
+  }
+
+  .auth-nav {
+    border-top: 1px solid var(--steel-border);
+    padding-top: 16px;
+  }
+
+  .guest-actions,
+  .user-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hero-copy h1 {
+    font-size: 30px;
+    max-width: none;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-bar {
+    width: 100%;
+  }
+
+  .filter-group,
+  .filter-group select {
+    width: 100%;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-filter {
+    width: 100%;
+  }
+
+  /* Table becomes stacked rows on mobile */
+  .rentals-table thead {
+    display: none;
+  }
+
+  .rentals-table,
+  .rentals-table tbody,
+  .rentals-table tr,
+  .rentals-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .rentals-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .rentals-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .rentals-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 16px;
+    border-bottom: none;
+    text-align: right;
+  }
+
+  .rentals-table td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .rentals-table td.row-actions {
+    justify-content: flex-end;
+  }
+
+  .toast-container {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+  }
+}

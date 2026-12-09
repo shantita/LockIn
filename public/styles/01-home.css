@@ -1,0 +1,370 @@
+/* ============ Hero ============ */
+
+.hero {
+  background: var(--steel);
+  color: var(--steel-text);
+  border-bottom: 1px solid var(--steel-border);
+  padding: 64px 0 56px;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+}
+
+/* Quiet label above the headline — no pill, no badge */
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--steel-accent);
+  margin-bottom: 20px;
+}
+
+.hero-copy h1 {
+  font-size: clamp(32px, 3.6vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  max-width: 20ch;
+  color: var(--steel-text);
+}
+
+.hero-copy p {
+  color: var(--steel-muted);
+  font-size: 16px;
+  max-width: 46ch;
+  margin-bottom: 32px;
+}
+
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The one moment: availability read as instrument figures */
+.hero-stats {
+  display: grid;
+  gap: 1px;
+  background: var(--steel-border-strong);
+  border: 1px solid var(--steel-border-strong);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  max-width: 420px;
+  width: 100%;
+  justify-self: end;
+}
+
+.stat-box {
+  background: var(--steel-raised);
+  padding: 20px 24px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stat-box .stat-label {
+  font-size: 13px;
+  color: var(--steel-muted);
+  margin: 0;
+  font-weight: 400;
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--steel-text);
+}
+
+.stat-box:first-child .stat-value {
+  color: var(--steel-accent);
+}
+
+.stat-box .text-success {
+  color: #5ec282;
+}
+
+.stat-box .text-muted {
+  color: var(--steel-muted);
+}
+
+.text-success {
+  color: var(--success);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* ============ Sections ============ */
+
+.section {
+  padding: 64px 0;
+}
+
+.section-alt {
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.section-head h2 {
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.section-head p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-bottom: 0;
+}
+
+/* ============ Cards ============ */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 24px;
+}
+
+.zones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 16px;
+}
+
+.zone-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease),
+              background-color var(--dur-fast) var(--ease);
+}
+
+.zone-card:hover,
+.zone-card:focus-visible {
+  border-color: var(--text-muted);
+  background: var(--surface-raised);
+}
+
+.zone-card.active {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.zone-card h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.zone-card p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.zone-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Counts read as quiet mono text, not a glowing pill */
+.slot-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+}
+
+.slot-pill.full {
+  color: var(--danger);
+  border-color: rgba(168, 58, 51, 0.28);
+}
+
+/* ============ Filter bar ============ */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-group label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.filter-group select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  min-width: 168px;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.filter-group select:hover {
+  border-color: var(--text-muted);
+}
+
+/* ============ Locker cards ============ */
+
+.lockers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 16px;
+}
+
+.locker-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.locker-card.is-occupied {
+  opacity: 0.7;
+}
+
+.locker-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Signature: mono number with a hairline plate rule at its left */
+.locker-number {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+}
+
+.locker-zone {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding-left: 14px;
+}
+
+.locker-details {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.locker-details strong {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ Badges — quiet text, not pills ============ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge-available,
+.badge-ok {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: rgba(47, 122, 74, 0.2);
+}
+
+.badge-occupied {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
+}
+
+.badge-overdue,
+.badge-rejected {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: rgba(168, 58, 51, 0.2);
+}
+
+.badge-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(161, 98, 7, 0.22);
+}
+
+.badge-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: rgba(47, 122, 74, 0.2);
+}
+
+.badge-pending {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: rgba(138, 90, 18, 0.22);
+}
+

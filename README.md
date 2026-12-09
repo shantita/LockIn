@@ -24,7 +24,14 @@ lockin/
 │   └── schema.sql       # DDL 4 tabel berelasi + data awal (users, admin, zona, loker, sewa)
 ├── public/
 │   ├── index.html       # Antarmuka HTML5 semantik (sisi pengguna)
-│   ├── style.css        # Styling CSS3 Grid/Flexbox responsif (desktop & mobile)
+│   ├── styles/          # Stylesheet terpisah sesuai bagian UI
+│   │   ├── 00-base.css
+│   │   ├── 01-home.css
+│   │   ├── 02-forms.css
+│   │   ├── 03-tables.css
+│   │   ├── 04-components.css
+│   │   ├── 05-admin.css
+│   │   └── 06-responsive.css
 │   ├── app.js           # Fetch API, validasi form, kalkulasi biaya real-time, DOM
 │   ├── admin.html       # Panel administrator: login + dashboard approval
 │   └── admin.js         # Logika panel admin (Fetch API, setujui/tolak)
